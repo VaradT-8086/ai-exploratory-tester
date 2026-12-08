@@ -27,14 +27,12 @@ export class FakeProvider implements LlmProvider {
     return this.queues.get(purpose)?.length ?? 0;
   }
 
-  chat(req: ChatRequest): Promise<ChatReply> {
+  /** A scripted function may throw (e.g. an LlmError) to simulate a failed call. */
+  // eslint-disable-next-line @typescript-eslint/require-await -- always reject, never throw sync
+  async chat(req: ChatRequest): Promise<ChatReply> {
     this.calls.push(structuredClone(req));
     const next = this.queues.get(req.purpose)?.shift();
-    if (!next) {
-      return Promise.reject(
-        new Error(`FakeProvider: no reply queued for purpose "${req.purpose}"`),
-      );
-    }
-    return Promise.resolve(structuredClone(typeof next === 'function' ? next(req) : next));
+    if (!next) throw new Error(`FakeProvider: no reply queued for purpose "${req.purpose}"`);
+    return structuredClone(typeof next === 'function' ? next(req) : next);
   }
 }

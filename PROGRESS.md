@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M4
-Current task: 3.2
+Current task: 3.3
 Last updated: 2026-12-09
 
 ## Task status
@@ -33,7 +33,7 @@ Last updated: 2026-12-09
 ### Phase 3 — AI layer
 - [x] 3.0 bug-zoo form bugs
 - [x] 3.1 LLM providers
-- [ ] 3.2 Cache
+- [x] 3.2 Cache
 - [ ] 3.3 Form detection
 - [ ] 3.4 MCP client
 - [ ] 3.5 Plan
@@ -254,6 +254,12 @@ Issues in results.json: 10
   - New optional config: `llm.baseURL`, `llm.apiKeyEnv`, `llm.maxRpm` (12 for gemini, 0 for openai). There's a new `explorer.openai-compat.config.ts`.
   - Real providers throw under Vitest unless `EXPLORER_ALLOW_REAL_LLM=1` is set.
 - 2026-12-09 — Task 3.1 — Human decision: keep `smartJudgeModel = gemini-3.8-flash`. The ID is valid and the 503/504s look temporary. Re-check it with one call at CHECKPOINT M4.
+- 2026-12-09 — Task 3.2 — Cache:
+  - **Key:** sha256 of the canonical JSON (keys sorted) of provider, model, promptVersion, system, messages, sorted tool names, jsonSchema and temperature. For an OpenAI-compatible `llm.baseURL`, its host is added too, so the openai-compat cache stays apart from Gemini native.
+  - **File:** written atomically (temp file, then rename). A corrupt or wrong-shaped file counts as a miss, and failed calls aren't cached.
+  - **`buildLlm`:** builds `cached(retry(limited(provider)))` for `main` and `judge` (`smartJudgeModel` only with `--smart`). Both share one cache, meter and rate limiter, since the free-tier quota is per project. Each retry attempt takes its own rate-limit slot.
+  - **Budget and logging:** cache hits are free but tick the call budget. Each miss is logged at debug level (`--verbose`) with its purpose, prompt version and key prefix, to help find what breaks the warm-cache run.
+  - **Test keys:** fake keys are built at runtime (`test/helpers/fake-keys.ts`), so `git grep -E 'AIza[0-9A-Za-z_-]{35}|sk-[A-Za-z0-9_-]{20,}'` prints nothing.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

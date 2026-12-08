@@ -23,6 +23,8 @@ export type SkipReason = 'duplicate' | 'max-depth' | 'max-pages' | 'pattern-cap'
 export interface Skipped {
   url: string;
   reason: SkipReason;
+  /** The page the URL was found on (for the broken-link check's referrer). */
+  parentId?: string;
 }
 
 /** Dedupe key: the normalised URL, plus `|stateKey` for SPA states the URL doesn't identify. */
@@ -67,7 +69,13 @@ export class CrawlQueue {
     const reason = this.check(key, item);
     if (reason) {
       // Duplicates are the normal case and would swamp the list; only limit skips are kept.
-      if (reason !== 'duplicate') this.skips.push({ url: normalise(item.url), reason });
+      if (reason !== 'duplicate') {
+        this.skips.push({
+          url: normalise(item.url),
+          reason,
+          ...(item.parentId !== undefined && { parentId: item.parentId }),
+        });
+      }
       return false;
     }
     this.keys.add(key);

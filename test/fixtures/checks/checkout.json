@@ -1,0 +1,30 @@
+{
+  "url": "http://localhost:3000/checkout",
+  "status": 200,
+  "nav": {
+    "responseStart": 3,
+    "responseEnd": 3,
+    "domContentLoaded": 14,
+    "loadEventEnd": 14,
+    "transferSize": 3695
+  },
+  "events": {
+    "responses": [],
+    "failedRequests": [],
+    "consoleMessages": [],
+    "pageErrors": []
+  },
+  "violations": [
+    {
+      "id": "color-contrast",
+      "impact": "serious",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+      "nodes": [
+        {
+          "target": [".btn"]
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,9 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, type Browser } from 'playwright';
 import { attach } from '../../src/checks/attach.js';
+import { createPageChecks } from '../../src/checks/index.js';
+import { createLogger } from '../../src/core/logger.js';
+import type { PageRecord } from '../../src/core/types.js';
 import { setCurrentAction } from '../../src/core/action.js';
 import { startSite, type Site } from '../helpers/site.js';
 
@@ -61,6 +64,64 @@ describe('attach (real Chromium)', () => {
         `${site.url}/api/on-load`,
       ]);
       expect(events.failedRequests).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+describe('createPageChecks (real Chromium, real axe)', () => {
+  const cfg = {
+    baseURL: '',
+    scope: { allowedDomains: ['localhost'], includeRe: [/^\//], excludeRe: [] },
+    safety: { denyRe: [/delete/i], iHavePermission: false },
+    checks: { slowPageMs: 3000, axeTags: ['wcag2a', 'wcag2aa', 'wcag21aa'], ignoreConsole: [] },
+  };
+
+  it('finds the page-load problems, sets loadMs from navigation timing, and checks links once', async () => {
+    const lines: string[] = [];
+    const log = createLogger({ verbose: true, color: false, write: (l) => lines.push(l) });
+    const checks = createPageChecks({ ...cfg, baseURL: site.url }, log);
+    const context = await browser.newContext();
+    const record: PageRecord = {
+      id: 'p1',
+      url: `${site.url}/`,
+      pattern: '/',
+      title: '',
+      depth: 0,
+      reachedBy: { kind: 'start', label: 'start' },
+      status: 0,
+      loadMs: 99_999,
+      formIds: [],
+      issueIds: [],
+    };
+    try {
+      const page = await context.newPage();
+      checks.before(page, context);
+      const res = await page.goto(record.url, { waitUntil: 'load' });
+      record.status = res?.status() ?? 0;
+      await page.waitForResponse((r) => r.url().endsWith('/api/on-load'));
+      await checks.afterLoad(page, record);
+      const findings = await checks.after(page, record);
+
+      expect(record.loadMs).toBeGreaterThan(0);
+      expect(record.loadMs).toBeLessThan(5000); // navigation timing, not the placeholder
+      expect(findings.map((f) => f.type).sort()).toEqual([
+        'a11y',
+        'api-failure',
+        'console-error',
+        'page-exception',
+      ]);
+      expect(findings.find((f) => f.type === 'a11y')?.evidence.ruleId).toBe('image-alt');
+      expect(findings.find((f) => f.type === 'console-error')?.message).toBe(
+        'console error on load',
+      );
+
+      const out = await checks.checkLinks([], [record], { timeoutMs: 2000 });
+      expect(out.map((o) => [o.pageId, o.finding.type, o.finding.evidence.url])).toEqual([
+        ['p1', 'broken-link', 'http://127.0.0.1:9/nothing-listens-here'],
+      ]);
+      expect(lines).toContain('debug link not checked (other host): https://example.com/external');
     } finally {
       await context.close();
     }

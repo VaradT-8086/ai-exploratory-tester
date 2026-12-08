@@ -1,0 +1,25 @@
+{
+  "url": "http://localhost:3000/account",
+  "status": 200,
+  "nav": {
+    "responseStart": 3,
+    "responseEnd": 3,
+    "domContentLoaded": 14,
+    "loadEventEnd": 14,
+    "transferSize": 3097
+  },
+  "events": {
+    "responses": [],
+    "failedRequests": [],
+    "consoleMessages": [],
+    "pageErrors": [
+      {
+        "name": "TypeError",
+        "message": "Cannot read properties of undefined (reading 'map')",
+        "stack": "TypeError: Cannot read properties of undefined (reading 'map')\n    at http://localhost:3000/js/spa.js:32:47",
+        "action": "tab: Orders"
+      }
+    ]
+  },
+  "violations": []
+}

@@ -195,6 +195,11 @@ describe('loadConfig: CLI flags and URL', () => {
     expect(cfg.llm.smart).toBe(true);
   });
 
+  it('carries --i-have-permission as the runtime flag safety.iHavePermission', async () => {
+    expect((await load({})).safety.iHavePermission).toBe(false);
+    expect((await load({ flags: { iHavePermission: true } })).safety.iHavePermission).toBe(true);
+  });
+
   it('does not re-enable forms that the file disabled when --no-forms is absent', async () => {
     const cfg = await load({
       configPath: path.join(FIX, 'valid.config.ts'),

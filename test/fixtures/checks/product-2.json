@@ -1,0 +1,42 @@
+{
+  "url": "http://localhost:3000/products/2",
+  "status": 200,
+  "nav": {
+    "responseStart": 9,
+    "responseEnd": 9,
+    "domContentLoaded": 32,
+    "loadEventEnd": 32,
+    "transferSize": 3215
+  },
+  "events": {
+    "responses": [
+      {
+        "url": "http://localhost:3000/api/reviews/2",
+        "method": "GET",
+        "status": 500,
+        "resourceType": "fetch"
+      }
+    ],
+    "failedRequests": [],
+    "consoleMessages": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "locationUrl": "http://localhost:3000/api/reviews/2"
+      }
+    ],
+    "pageErrors": []
+  },
+  "violations": [
+    {
+      "id": "image-alt",
+      "impact": "critical",
+      "help": "Images must have alternative text",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/image-alt?application=playwright",
+      "nodes": [
+        {
+          "target": ["img"]
+        }
+      ]
+    }
+  ]
+}

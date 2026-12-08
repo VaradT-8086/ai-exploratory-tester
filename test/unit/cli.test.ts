@@ -156,6 +156,13 @@ describe('main: safety gate (NF-4)', () => {
     const { code, cfg } = await cli(['https://example.com', '--i-have-permission']);
     expect(code).toBe(EXIT.OK);
     expect(cfg?.scope.allowedDomains).toEqual(['example.com']);
+    // The link check may then request other hosts too.
+    expect(cfg?.safety.iHavePermission).toBe(true);
+  });
+
+  it('leaves safety.iHavePermission false without the flag', async () => {
+    const { cfg } = await cli(['http://localhost:3000']);
+    expect(cfg?.safety.iHavePermission).toBe(false);
   });
 
   it.each(['http://127.0.0.1:3000', 'http://[::1]:3000'])('allows %s', async (url) => {

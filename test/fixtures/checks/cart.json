@@ -1,0 +1,24 @@
+{
+  "url": "http://localhost:3000/cart",
+  "status": 200,
+  "nav": {
+    "responseStart": 2,
+    "responseEnd": 2,
+    "domContentLoaded": 13,
+    "loadEventEnd": 13,
+    "transferSize": 2441
+  },
+  "events": {
+    "responses": [],
+    "failedRequests": [],
+    "consoleMessages": [],
+    "pageErrors": [
+      {
+        "name": "TypeError",
+        "message": "Cannot read properties of undefined (reading 'map')",
+        "stack": "TypeError: Cannot read properties of undefined (reading 'map')\n    at http://localhost:3000/js/app.js:102:48\n    at http://localhost:3000/js/app.js:116:3"
+      }
+    ]
+  },
+  "violations": []
+}

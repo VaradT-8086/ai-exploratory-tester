@@ -1,0 +1,18 @@
+{
+  "url": "http://localhost:3000/search",
+  "status": 200,
+  "nav": {
+    "responseStart": 1205,
+    "responseEnd": 1206,
+    "domContentLoaded": 1223,
+    "loadEventEnd": 1223,
+    "transferSize": 2448
+  },
+  "events": {
+    "responses": [],
+    "failedRequests": [],
+    "consoleMessages": [],
+    "pageErrors": []
+  },
+  "violations": []
+}

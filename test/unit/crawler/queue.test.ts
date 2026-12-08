@@ -141,6 +141,15 @@ describe('CrawlQueue', () => {
     expect(q.skipped()).toHaveLength(2);
   });
 
+  it('records the parent of a skipped URL (the broken-link check needs the referrer)', () => {
+    const q = new CrawlQueue({ ...LIMITS, maxPerPattern: 1 });
+    q.push(item('/products/1'));
+    q.push({ ...item('/products/2'), parentId: 'abc123' });
+    expect(q.skipped()).toEqual([
+      { url: `${O}/products/2`, reason: 'pattern-cap', parentId: 'abc123' },
+    ]);
+  });
+
   it('ignores unparseable URLs', () => {
     const q = new CrawlQueue(LIMITS);
     expect(q.push({ ...item('/a'), url: 'http://[bad' })).toBe(false);

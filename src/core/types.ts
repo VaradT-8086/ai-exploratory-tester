@@ -48,6 +48,19 @@ export interface Issue {
   bugHint?: string; // optional: rule id / url pattern, used by score script
 }
 
+/**
+ * What a check reports, before grouping. The store turns it into an `Issue` (severity,
+ * fingerprint, id, occurrences, pageIds), so checks don't depend on the store's tables.
+ */
+export interface Finding {
+  type: IssueType;
+  title: string;
+  message: string;
+  evidence: Record<string, unknown>;
+  screenshot?: string;
+  trace?: string;
+}
+
 export interface FormField {
   label: string;
   role: string;

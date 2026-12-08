@@ -26,6 +26,7 @@ export interface CliFlags {
   storageState?: string;
   out?: string;
   failOn?: string;
+  iHavePermission?: boolean;
 }
 
 /** A validated config with defaults, CLI overrides and derived fields applied. */
@@ -35,7 +36,11 @@ export interface ResolvedConfig extends Omit<
 > {
   baseURL: string;
   scope: ExplorerConfig['scope'] & { includeRe: RegExp[]; excludeRe: RegExp[] };
-  safety: ExplorerConfig['safety'] & { denyRe: RegExp[] };
+  safety: ExplorerConfig['safety'] & {
+    denyRe: RegExp[];
+    /** `--i-have-permission`: also lets the link check request other (non-local) hosts. */
+    iHavePermission: boolean;
+  };
   llm: ExplorerConfig['llm'] & {
     model: string;
     smartJudgeModel: string;
@@ -196,7 +201,11 @@ export async function loadConfig(opts: LoadOptions = {}): Promise<ResolvedConfig
       includeRe: compile(cfg.scope.include),
       excludeRe: compile(cfg.scope.exclude),
     },
-    safety: { ...cfg.safety, denyRe: compile(cfg.safety.denylist, 'i') },
+    safety: {
+      ...cfg.safety,
+      denyRe: compile(cfg.safety.denylist, 'i'),
+      iHavePermission: flags.iHavePermission ?? false,
+    },
     llm: {
       ...cfg.llm,
       model: cfg.llm.model ?? DEFAULT_MODELS[provider].model,

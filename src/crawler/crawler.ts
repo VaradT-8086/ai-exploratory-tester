@@ -32,6 +32,11 @@ export interface CrawlConfig {
 export interface CrawlHooks {
   /** Before `goto`: attach listeners and start tracing. */
   beforePage?(page: Page, context: BrowserContext, item: QueueItem): Promise<void> | void;
+  /**
+   * Right after the first load settles, before any interaction re-loads the page: read the
+   * navigation timing (may update `record.loadMs`) and run one-shot page checks such as axe.
+   */
+  afterLoad?(page: Page, record: PageRecord): Promise<void> | void;
   /** After discovery and interactions: run checks and capture evidence. */
   onPage?(page: Page, record: PageRecord): Promise<void> | void;
   /** After load: detect forms (Phase 3). */
@@ -112,9 +117,10 @@ export async function crawl(
       const record = await visit(browser, item, cfg, hooks, queue, log, failures);
       pages.push(record);
       budget.tickPage();
+      const n = record.issueIds.length;
       log.info(
         `[${pages.length}/${scope.maxPages}] d${record.depth} ${pathOf(record.url)} ` +
-          `(${record.status}, ${record.loadMs}ms)`,
+          `(${record.status}, ${record.loadMs}ms, ${n} issue${n === 1 ? '' : 's'})`,
       );
     }
   } finally {
@@ -168,6 +174,7 @@ async function visit(
       record.status = response?.status() ?? 0;
       await settle(page, guards, LOAD_SETTLE_CAP_MS);
       record.title = await page.title();
+      await hooks.afterLoad?.(page, record);
 
       // A redirect lands on another URL: don't visit that one again later.
       const landed = page.url();

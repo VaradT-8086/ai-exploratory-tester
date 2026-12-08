@@ -88,6 +88,7 @@ export function toFlags(opts: CliOptions): CliFlags {
     storageState: opts.storageState,
     out: opts.out,
     failOn: opts.failOn,
+    iHavePermission: opts.iHavePermission,
   };
 }
 

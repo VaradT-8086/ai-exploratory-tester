@@ -256,18 +256,26 @@ describe('crawl (fixture site)', () => {
     });
     const lines: string[] = [];
     const log = createLogger({ verbose: true, color: false, write: (l) => lines.push(l) });
-    const calls = { before: 0, onPage: 0, onForm: 0 };
+    const calls = { before: 0, afterLoad: 0, onPage: 0, onForm: 0 };
+    const order: string[] = [];
     const result = await crawl(
       cfg,
       {
-        beforePage: () => void calls.before++,
-        onPage: () => void calls.onPage++,
-        onForm: () => void calls.onForm++,
+        beforePage: () => void (calls.before++, order.push('before')),
+        afterLoad: (_p, r) => {
+          calls.afterLoad++;
+          order.push('afterLoad');
+          // afterLoad may replace the wall-clock load time (M2 navigation timing).
+          r.loadMs = 4242;
+          r.issueIds = ['x', 'y'];
+        },
+        onPage: () => void (calls.onPage++, order.push('onPage')),
+        onForm: () => void (calls.onForm++, order.push('onForm')),
       },
       budget,
       log,
     );
-    return { cfg, result, lines, calls };
+    return { cfg, result, lines, calls, order };
   };
 
   const summary = (pages: PageRecord[]) => {
@@ -308,9 +316,22 @@ describe('crawl (fixture site)', () => {
     // Hooks ran once per page.
     expect(calls).toEqual({
       before: result.pages.length,
+      afterLoad: result.pages.length,
       onPage: result.pages.length,
       onForm: result.pages.length,
     });
+    // In visit order: before goto, after the first load, form detection, then after the visit.
+    expect(first.order.slice(0, 8)).toEqual([
+      'before',
+      'afterLoad',
+      'onForm',
+      'onPage',
+      'before',
+      'afterLoad',
+      'onForm',
+      'onPage',
+    ]);
+    expect(result.pages.every((p) => p.loadMs === 4242)).toBe(true);
     // Destructive buttons were never clicked, in either crawl.
     expect(site.posts.filter((p) => p !== '/api/refresh')).toEqual([]);
     expect(first.lines).toContain(
@@ -320,6 +341,8 @@ describe('crawl (fixture site)', () => {
     expect(first.lines.filter((l) => /^\[\d+\/50\] d\d /.test(l))).toHaveLength(
       result.pages.length,
     );
+    // …with the timing and the issue count (section 5 format).
+    expect(first.lines).toContain('[1/50] d0 / (200, 4242ms, 2 issues)');
   });
 
   it('stops at maxPages', async () => {

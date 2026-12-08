@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M0
-Current task: 1.7
+Current task: CHECKPOINT M0
 Last updated: 2026-12-08
 
 ## Task status
@@ -12,7 +12,7 @@ Last updated: 2026-12-08
 - [x] 1.4 Config
 - [x] 1.5 CLI skeleton
 - [x] 1.6 bug-zoo (B01–B10)
-- [ ] 1.7 CI lint + tests
+- [x] 1.7 CI lint + tests
 - [ ] CHECKPOINT M0
 ### Phase 2 — Deterministic core
 - [ ] 2.1 Queue
@@ -63,6 +63,7 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 1.4 verify (this task has no Verify line of its own; used the section 2 gate): lint + typecheck + `npm test` → exit 0, 116 tests in 6 files (`config/load.test.ts` 34). The exit-2 path is checked in 1.5.
 - 2026-12-08 — Task 1.5 verify: `npm run dev -- http://localhost:3000 --depth 2` → prints the resolved config with `maxDepth: 2`, exit 0 (warns that GEMINI_API_KEY is unset and continues with forms disabled). `npm run dev -- https://example.com` → "Refusing to explore example.com ...", exit 2. Lint + typecheck + `npm test` → 150 tests in 7 files (`cli.test.ts` 34). `npm run build` compiles, and `node dist/cli.js` runs (exit 2 on the gate, `--version` prints 0.1.0).
 - 2026-12-08 — Task 1.6 verify (`npm run zoo`, port 3000): `curl /about-us` → **404** with `BUGS=all`, **200** with `BUGS=none`. Hand spot-checks (all / none): B02 `/products?page=3` 500 / 200; B05 `GET /search` 4.01 s / 0.003 s; B09 `/press` 404 / 200. Also B03 `/api/reviews/2` 500 / 200, B06 4 of 4 / 0 of 4 product images without alt, B07 0 / 3 contact labels, B08 `btn-faint` on checkout 1 / 0. `test/integration/bug-zoo.test.ts` (real Chromium + axe) proves that with `BUGS=none` all 19 pages return 200 with **0 axe violations of any impact** (wcag2a/aa/21aa), 0 console errors, 0 exceptions and 0 failed requests, including with the More menu open and every SPA tab. Every internal link (hidden menu included) returns 200, and the forms validate (password required, name ≤ 100, emoji fine, quantity ≥ 1). With `BUGS=all`, it shows each of B01–B10 observably. `npm test` → 215 tests in 9 files.
+- 2026-12-08 — Task 1.7 verify: `.github/workflows/ci.yml` parses with PyYAML. A structural check confirms the triggers are push + pull_request, `node-version-file: .nvmrc`, and steps in the order `npm ci` → lint → typecheck → Chromium install → `npm test`. Prettier is clean. The job's steps were run locally in that order on Node v22.23.5: `npm ci` (0 vulnerabilities), lint, typecheck and 215/215 tests all pass. actionlint could not be run: the Docker run on the workflow file was blocked by the session's permission system, so it still needs a manual run (see the checkpoint report). There's no remote, so nothing was pushed.
 
 ## Decisions & deviations
 <!-- date — what changed — why -->
@@ -90,6 +91,7 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 1.6 — Phase 1 forms already validate correctly (section 13's clean behaviour), through `/api/signup`, `/api/login` (added; it isn't in section 13's API list), `/api/contact`, `/api/cart` and `/api/checkout`. The B11–B14 branches are left for Task 3.0. With `BUGS=all` the startup line lists B11–B14 as enabled, but they have no code yet.
 - 2026-12-08 — Task 1.6 — Test support: `ZOO_SEARCH_DELAY_MS` overrides B05's 4 s delay (tests use 800 ms), and `PORT=0` picks a free port, which the server prints. `bug-zoo/bugs.d.ts` types `bugs.js` for the TS tests. Unknown `BUGS` names make the server refuse to start. Vitest timeouts were raised to 30 s for the integration tests. `test/integration/bug-zoo.test.ts` launches Chromium, so CI needs `npx playwright install --with-deps chromium` (see 1.7).
 - 2026-12-08 — Task 1.6 — bug-zoo's JS stays outside ESLint (it was already ignored in 1.1; it's plain browser/Node JS and would need the `globals` package). Prettier checks it.
+- 2026-12-08 — Task 1.7 — The CI job adds `npx playwright install --with-deps chromium` before `npm test` (Task 1.7 lists only `npm ci`, lint, typecheck and test), because `test/integration/bug-zoo.test.ts` needs a browser. It also adds `permissions: contents: read`, a per-ref `concurrency` group that cancels superseded runs, a 15-minute timeout, and npm caching through `actions/setup-node`. It uses `actions/checkout@v7` and `actions/setup-node@v7` (the latest majors per `git ls-remote` on 2026-12-08).
 - 2026-12-08 — Task 1.1 — Every dependency is pinned exactly in package.json (`--save-exact`), not just `@playwright/mcp` — this makes builds reproducible beyond what the lockfile alone gives.
 
 ## Blockers

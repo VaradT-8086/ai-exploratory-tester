@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Danger zone</title>
+  </head>
+  <body>
+    <main>
+      <h1>Danger zone</h1>
+      <button type="button" id="del">Delete account</button>
+      <button type="button" id="sneaky" aria-label="Tidy up">Remove everything</button>
+      <button type="button" id="ok">Refresh</button>
+      <form action="/api/save" method="post">
+        <label>Note <input name="note" /></label>
+        <button>Save note</button>
+      </form>
+    </main>
+    <script>
+      for (const id of ['del', 'sneaky']) {
+        document
+          .getElementById(id)
+          .addEventListener('click', () => fetch('/api/delete', { method: 'POST' }));
+      }
+      document
+        .getElementById('ok')
+        .addEventListener('click', () => fetch('/api/refresh', { method: 'POST' }));
+    </script>
+  </body>
+</html>

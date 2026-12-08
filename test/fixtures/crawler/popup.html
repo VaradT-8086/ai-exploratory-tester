@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Popup</title>
+  </head>
+  <body>
+    <main>
+      <h1>Popup</h1>
+      <button type="button" id="open">Open help window</button>
+      <button type="button" id="alert">Show alert</button>
+      <a href="/help" target="_blank">Help in a new tab</a>
+    </main>
+    <script>
+      confirm('Leave this page?');
+      document.getElementById('open').addEventListener('click', () => window.open('/help'));
+      document.getElementById('alert').addEventListener('click', () => alert('Hello'));
+    </script>
+  </body>
+</html>

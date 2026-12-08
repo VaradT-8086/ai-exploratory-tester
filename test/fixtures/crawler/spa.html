@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SPA</title>
+  </head>
+  <body>
+    <main>
+      <h1>SPA</h1>
+      <button type="button" id="push">Open details</button>
+      <div role="tablist">
+        <button type="button" role="tab" data-view="login">Login view</button>
+        <button type="button" role="tab" data-view="register">Register view</button>
+      </div>
+      <section id="view"><h2>Start</h2></section>
+    </main>
+    <script>
+      const view = document.getElementById('view');
+      const render = () => {
+        const v =
+          location.hash.replace('#/', '') ||
+          (location.pathname === '/spa-details' ? 'details' : 'start');
+        view.innerHTML = `<h2>${v} heading</h2>`;
+      };
+      document.getElementById('push').addEventListener('click', () => {
+        history.pushState({}, '', '/spa-details');
+        render();
+      });
+      for (const t of document.querySelectorAll('[role=tab]')) {
+        t.addEventListener('click', () => {
+          location.hash = `#/${t.dataset.view}`;
+        });
+      }
+      window.addEventListener('hashchange', render);
+      window.addEventListener('popstate', render);
+      render();
+    </script>
+  </body>
+</html>

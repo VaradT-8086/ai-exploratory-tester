@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hover menu</title>
+  </head>
+  <body>
+    <main>
+      <h1>Hover menu</h1>
+      <!-- Opens on mouseenter; a click toggles it, so the click that follows the hover closes it
+           again. Only a fresh hover leaves it open: the crawler's hover fallback must find it. -->
+      <div class="menu">
+        <button type="button" id="trigger" aria-haspopup="true" aria-expanded="false">Shop</button>
+        <ul id="items" hidden>
+          <li><a href="/hover-a">Hats</a></li>
+          <li><a href="/hover-b">Boots</a></li>
+        </ul>
+      </div>
+    </main>
+    <script>
+      const trigger = document.getElementById('trigger');
+      const items = document.getElementById('items');
+      const set = (open) => {
+        items.hidden = !open;
+        trigger.setAttribute('aria-expanded', String(open));
+      };
+      trigger.addEventListener('mouseenter', () => set(true));
+      trigger.parentElement.addEventListener('mouseleave', () => set(false));
+      trigger.addEventListener('click', () => set(items.hidden));
+    </script>
+  </body>
+</html>

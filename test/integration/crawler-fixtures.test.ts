@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, type Browser, type Page } from 'playwright';
 import { discover, nameFromSnapshot, visibleLinks } from '../../src/crawler/discover.js';
+import { exploreInteractions, guard, settle, type Found } from '../../src/crawler/interact.js';
+import { stateKey, trackSpa } from '../../src/crawler/spa.js';
+import { createLogger } from '../../src/core/logger.js';
 import type { ScopeRules } from '../../src/core/url.js';
 import { startSite, type Site } from '../helpers/site.js';
 
@@ -103,5 +106,134 @@ describe('discover (fixture page)', () => {
     );
     expect(a).not.toBe(b);
     await page.context().close();
+  });
+});
+
+const DENY = ['delete', 'remove', 'log ?out', 'sign ?out', 'pay now', 'cancel', 'unsubscribe'].map(
+  (d) => new RegExp(d, 'i'),
+);
+
+interface Explored {
+  page: Page;
+  found: Found[];
+  lines: string[];
+}
+
+async function explore(
+  path: string,
+  beforeInteract?: (page: Page) => Promise<void>,
+): Promise<Explored> {
+  const lines: string[] = [];
+  const log = createLogger({ verbose: true, color: false, write: (l) => lines.push(l) });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  const guards = guard(ctx, page, log);
+  await page.goto(`${site.url}${path}`);
+  await settle(page, guards);
+  const cands = await discover(page, { scope });
+  await beforeInteract?.(page);
+  const batches = await exploreInteractions(page, cands, {
+    pageUrl: page.url(),
+    cfg: { scope, safety: { denyRe: DENY } },
+    guards,
+    log,
+  });
+  guards.dispose();
+  return { page, found: batches.flat(), lines };
+}
+
+const rel = (f: Found) => {
+  const u = new URL(f.url);
+  return `${u.pathname}${u.hash}`;
+};
+
+describe('exploreInteractions (fixture pages)', () => {
+  it('opens a hover-only menu through the hover fallback', async () => {
+    const { page, found } = await explore('/hover');
+    expect(found.map((f) => [rel(f), f.kind, f.label])).toEqual([
+      ['/hover-a', 'menu', 'Shop → Hats'],
+      ['/hover-b', 'menu', 'Shop → Boots'],
+    ]);
+    await page.context().close();
+  });
+
+  it('captures a pushState route and hash-route tabs, then restores the page', async () => {
+    const { page, found } = await explore('/spa');
+    const byUrl = Object.fromEntries(found.map((f) => [rel(f), f]));
+    expect(Object.keys(byUrl).sort()).toEqual(['/spa#/login', '/spa#/register', '/spa-details']);
+    expect(byUrl['/spa-details']).toMatchObject({ kind: 'spa', label: 'Open details' });
+    expect(byUrl['/spa-details']?.stateKey).toBeUndefined();
+    expect(byUrl['/spa#/login']).toMatchObject({ kind: 'tab', label: 'Login view' });
+    // Hash routes share a normalised URL, so their state keys must differ.
+    expect(byUrl['/spa#/login']?.stateKey).toMatch(/^[0-9a-f]{12}$/);
+    expect(byUrl['/spa#/login']?.stateKey).not.toBe(byUrl['/spa#/register']?.stateKey);
+    expect(new URL(page.url()).pathname).toBe('/spa');
+    await page.context().close();
+  });
+
+  it('closes popups (keeping their URL) and dismisses dialogs', async () => {
+    const { page, found, lines } = await explore('/popup');
+    expect(found.map((f) => [rel(f), f.kind])).toEqual([['/help', 'button']]);
+    expect(page.context().pages()).toHaveLength(1);
+    expect(lines.some((l) => l.includes('dialog dismissed (confirm)'))).toBe(true);
+    expect(lines.some((l) => l.includes('dialog dismissed (alert)'))).toBe(true);
+    await page.context().close();
+  });
+
+  it('never clicks denylisted or submit buttons, and logs the skips', async () => {
+    site.posts.length = 0;
+    const { page, lines } = await explore('/danger');
+    expect(site.posts).toEqual(['/api/refresh']);
+    expect(lines).toContain('debug skip (denylist): "Delete account" (label matches /delete/i)');
+    expect(lines).toContain('debug skip (denylist): "Tidy up" (text matches /remove/i)');
+    expect(lines).toContain('debug skip (denylist): "Save note" (submit button inside a form)');
+    await page.context().close();
+  });
+
+  it('re-checks the live element right before clicking', async () => {
+    site.posts.length = 0;
+    const { page, lines } = await explore('/danger', async (p) => {
+      // Same name (so the locator still resolves), but now it would post to a delete endpoint.
+      await p.locator('#ok').evaluate((el) => el.setAttribute('formaction', '/api/account/delete'));
+    });
+    expect(site.posts).toEqual([]);
+    expect(
+      lines.some((l) =>
+        l.includes('skip (denylist): "Refresh" (live: formaction matches /delete/i)'),
+      ),
+    ).toBe(true);
+    await page.context().close();
+  });
+});
+
+describe('spa helpers', () => {
+  it('trackSpa records pushState and hash navigations', async () => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto(`${site.url}/spa`);
+    const t = trackSpa(page);
+    await page.getByRole('button', { name: 'Open details' }).click();
+    await page.evaluate(() => (location.hash = '#/login'));
+    await expect.poll(() => t.changes().length).toBe(2);
+    expect(t.changes().map((u) => new URL(u).pathname + new URL(u).hash)).toEqual([
+      '/spa-details',
+      '/spa-details#/login',
+    ]);
+    t.reset();
+    expect(t.changes()).toEqual([]);
+    t.dispose();
+    await ctx.close();
+  });
+
+  it('stateKey is stable for the same view and changes with the view', async () => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto(`${site.url}/spa#/login`);
+    const a = await stateKey(page);
+    await page.reload();
+    expect(await stateKey(page)).toBe(a);
+    await page.evaluate(() => (location.hash = '#/register'));
+    await expect.poll(() => stateKey(page)).not.toBe(a);
+    await ctx.close();
   });
 });

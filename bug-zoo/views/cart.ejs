@@ -2,5 +2,5 @@
 <h1>Your cart</h1>
 <script type="application/json" id="cart-data"><%- JSON.stringify(cart).replace(/</g, '\\u003c') %></script>
 <div id="cart"><p>Loading cart…</p></div>
-<p><a href="/products">Continue shopping</a></p>
+<p><a href="/products">Continue shopping</a> · <a href="/checkout">Go to checkout</a></p>
 <%- include('partials/foot') %>

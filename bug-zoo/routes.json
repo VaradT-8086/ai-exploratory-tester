@@ -1,0 +1,24 @@
+{
+  "description": "Every route the crawler can reach from / with the default limits (WORKFLOW.md Task 2.5). Paths include the query string. A path containing :id matches any page whose patternOf() equals it. `via` says how the route is first reachable: a plain link, the More menu (hidden until opened) or an /account SPA tab (History API, no link).",
+  "routes": [
+    { "path": "/", "via": "link" },
+    { "path": "/products", "via": "link" },
+    { "path": "/products?page=1", "via": "link" },
+    { "path": "/products?page=2", "via": "link" },
+    { "path": "/products?page=3", "via": "link" },
+    { "path": "/products/:id", "via": "link" },
+    { "path": "/search", "via": "link" },
+    { "path": "/cart", "via": "link" },
+    { "path": "/checkout", "via": "link" },
+    { "path": "/login", "via": "link" },
+    { "path": "/signup", "via": "link" },
+    { "path": "/account", "via": "link" },
+    { "path": "/about-us", "via": "link" },
+    { "path": "/contact", "via": "link" },
+    { "path": "/about", "via": "menu" },
+    { "path": "/press", "via": "menu" },
+    { "path": "/account/profile", "via": "tab" },
+    { "path": "/account/orders", "via": "tab" },
+    { "path": "/account/settings", "via": "tab" }
+  ]
+}

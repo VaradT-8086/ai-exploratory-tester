@@ -19,6 +19,7 @@ export const EXIT = { OK: 0, ISSUES: 1, USAGE: 2, FATAL: 3 } as const;
 
 // Moved to core so the crawler can use it (robots.txt is skipped for local targets).
 import { isLocalTarget } from './core/url.js';
+import { run } from './run.js';
 export { isLocalTarget };
 
 /** Map a thrown error to an exit code: config/usage errors are 2, anything else is fatal (3). */
@@ -39,7 +40,7 @@ export interface CliOptions extends CliFlags {
 export interface CliDeps {
   loadEnv: () => void;
   loadConfig: typeof realLoadConfig;
-  /** The pipeline. Defaults to `printConfig` until the orchestrator exists (Task 2.12). */
+  /** The pipeline; defaults to `run()` from run.ts. */
   run?: (cfg: ResolvedConfig, log: Logger) => Promise<number>;
   stdout: (s: string) => void;
   stderr: (s: string) => void;
@@ -60,15 +61,9 @@ function defaultDeps(): CliDeps {
   };
 }
 
-/** Print the secrets-free resolved config to stdout. */
-export function printConfig(cfg: ResolvedConfig, deps: Pick<CliDeps, 'stdout' | 'cwd'>): number {
-  const text = inspect(summariseConfig(cfg, deps.cwd), {
-    depth: null,
-    colors: Boolean(process.stdout.isTTY),
-    breakLength: 100,
-  });
-  deps.stdout(`${text}\n`);
-  return EXIT.OK;
+/** The secrets-free resolved config as readable text (shown with --verbose). */
+export function configText(cfg: ResolvedConfig, cwd: string): string {
+  return inspect(summariseConfig(cfg, cwd), { depth: null, colors: false, breakLength: 100 });
 }
 
 function numberArg(value: string): number {
@@ -165,7 +160,9 @@ export async function main(argv: string[], overrides: Partial<CliDeps> = {}): Pr
         cfg = { ...cfg, forms: { ...cfg.forms, enabled: false } };
       }
 
-      exitCode = deps.run ? await deps.run(cfg, log) : printConfig(cfg, deps);
+      log.debug(`resolved config:\n${configText(cfg, deps.cwd)}`);
+      const pipeline = deps.run ?? ((c, l) => run(c, l, { stdout: deps.stdout }));
+      exitCode = await pipeline(cfg, log);
     });
 
   program

@@ -9,8 +9,7 @@ const FIX = path.resolve(import.meta.dirname, '../fixtures/config');
 const EMPTY_DIR = path.resolve(import.meta.dirname, 'core'); // no explorer.config.ts here
 
 /** Run main() with captured output and a stubbed run() that records the config. */
-async function cli(argv: string[], overrides: Partial<CliDeps> & { defaultRun?: boolean } = {}) {
-  const { defaultRun, ...rest } = overrides;
+async function cli(argv: string[], rest: Partial<CliDeps> = {}) {
   let out = '';
   let err = '';
   const seen: ResolvedConfig[] = [];
@@ -25,7 +24,7 @@ async function cli(argv: string[], overrides: Partial<CliDeps> & { defaultRun?: 
       order.push('config');
       return loadConfig(opts);
     },
-    ...(defaultRun ? {} : { run }),
+    run,
     stdout: (s) => void (out += s),
     stderr: (s) => void (err += s),
     env: { GEMINI_API_KEY: 'fake-gemini-key', OPENAI_API_KEY: 'fake-openai-key' },
@@ -63,15 +62,20 @@ describe('exitCodeFor', () => {
 });
 
 describe('main: default command', () => {
-  it('prints the resolved config with the flag applied (default run)', async () => {
-    const { code, out } = await cli(['http://localhost:3000', '--depth', '2'], {
-      defaultRun: true,
-    });
+  it('logs the resolved config with the flag applied under --verbose, without secrets', async () => {
+    const { code, err, run } = await cli(['http://localhost:3000', '--depth', '2', '--verbose']);
     expect(code).toBe(EXIT.OK);
-    expect(out).toContain('maxDepth: 2');
-    expect(out).toContain("baseURL: 'http://localhost:3000'");
-    expect(out).toContain("apiKey: '[redacted]'");
-    expect(out).not.toContain('fake-gemini-key');
+    expect(run).toHaveBeenCalledOnce();
+    expect(err).toContain('resolved config:');
+    expect(err).toContain('maxDepth: 2');
+    expect(err).toContain("baseURL: 'http://localhost:3000'");
+    expect(err).toContain("apiKey: '[redacted]'");
+    expect(err).not.toContain('fake-gemini-key');
+  });
+
+  it('does not log the config without --verbose', async () => {
+    const { err } = await cli(['http://localhost:3000']);
+    expect(err).not.toContain('resolved config:');
   });
 
   it('maps every flag onto its config key', async () => {

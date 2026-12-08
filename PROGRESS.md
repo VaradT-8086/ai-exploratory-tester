@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M4
-Current task: 3.3
+Current task: 3.4
 Last updated: 2026-12-09
 
 ## Task status
@@ -34,7 +34,7 @@ Last updated: 2026-12-09
 - [x] 3.0 bug-zoo form bugs
 - [x] 3.1 LLM providers
 - [x] 3.2 Cache
-- [ ] 3.3 Form detection
+- [x] 3.3 Form detection
 - [ ] 3.4 MCP client
 - [ ] 3.5 Plan
 - [ ] 3.6 Act
@@ -260,6 +260,14 @@ Issues in results.json: 10
   - **`buildLlm`:** builds `cached(retry(limited(provider)))` for `main` and `judge` (`smartJudgeModel` only with `--smart`). Both share one cache, meter and rate limiter, since the free-tier quota is per project. Each retry attempt takes its own rate-limit slot.
   - **Budget and logging:** cache hits are free but tick the call budget. Each miss is logged at debug level (`--verbose`) with its purpose, prompt version and key prefix, to help find what breaks the warm-cache run.
   - **Test keys:** fake keys are built at runtime (`test/helpers/fake-keys.ts`), so `git grep -E 'AIza[0-9A-Za-z_-]{35}|sk-[A-Za-z0-9_-]{20,}'` prints nothing.
+- 2026-12-09 — Task 3.3 — Form detection (`src/agent/forms.ts`), wired through the crawler's `onForm` hook in `run.ts`. A detection error is a warning, never a page failure.
+  - **Labels:** read in the page, following the accessible-name order (aria-labelledby, aria-label, `<label>`, title, placeholder), then the `name` attribute. This replaces the planned per-field `ariaSnapshot`: no DOM changes and no locator per field. With B07 on, the contact labels come out as `name`, `email`, `message`.
+  - **What's read:** `<form>`s, plus orphan groups (≥ 2 visible fields under the nearest ancestor that has a button). Hidden, disabled and invisible fields and invisible forms are skipped.
+  - **Skipped forms:** a form is skipped when its submit text or its `action`/`formaction` matches the denylist. A lone search box is skipped unless `search` is in `tests.flows`.
+  - **Kind and priority:** signup > checkout > login > add-to-cart > contact > search > other, from the fields, the submit text and the path.
+  - **Queue:** `FormQueue` dedupes by `FormRecord.id` (first page wins) and caps at `forms.maxForms` by priority, then discovery order. Selected forms go into `results.forms`.
+  - **New ESLint boundary:** `src/agent` may import core, llm and config types only.
+  - **Verify:** the `checks.zoo` pipeline now runs with forms on. It finds `/signup`, `/checkout`, `/login`, `/products/:id` (5 product pages, 1 form), `/contact` and `/search`, in that order, and Phase 2 stays at ≥ 9/10 with ≤ 2 FP.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

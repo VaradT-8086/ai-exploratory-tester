@@ -96,7 +96,12 @@ describe('run', () => {
     const budget = crawl.mock.calls[0]?.[2] as { exhausted(): unknown };
     expect(budget.exhausted()).toBeNull();
     const hooks = crawl.mock.calls[0]?.[1];
-    expect(Object.keys(hooks ?? {}).sort()).toEqual(['afterLoad', 'beforePage', 'onPage']);
+    expect(Object.keys(hooks ?? {}).sort()).toEqual([
+      'afterLoad',
+      'beforePage',
+      'onForm',
+      'onPage',
+    ]);
 
     const results = JSON.parse(
       await readFile(path.join(cwd, 'report', 'results.json'), 'utf8'),
@@ -108,6 +113,13 @@ describe('run', () => {
       /^stop: done · [\d.]+s \(crawl [\d.]+s, links [\d.]+s, report [\d.]+s\) · results: report\/results\.json$/,
     );
     expect(lines.at(-1)).toBe('fail-on critical: 0 issues at or above → exit 0');
+  });
+
+  it('attaches no form hook with --no-forms', async () => {
+    const { cwd, cfg, log } = await setup({ forms: false });
+    const crawl = stubCrawl({ pages: PAGES, stopReason: 'done', skipped: [], failures: [] });
+    await run(cfg, log, { stdout: () => undefined, crawl, cwd });
+    expect(Object.keys(crawl.mock.calls[0]?.[1] ?? {})).not.toContain('onForm');
   });
 
   it('turns crawl failures and broken uncrawled links into issues', async () => {

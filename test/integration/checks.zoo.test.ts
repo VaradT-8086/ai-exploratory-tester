@@ -9,6 +9,7 @@ import { loadConfig } from '../../src/config/load.js';
 import { createLogger } from '../../src/core/logger.js';
 import type { RunResult } from '../../src/core/types.js';
 import { run } from '../../src/run.js';
+import { patternOf } from '../../src/core/url.js';
 import { startZoo } from '../helpers/zoo.js';
 
 const KEY = path.resolve(import.meta.dirname, '../../bug-zoo/bugs.json');
@@ -25,7 +26,8 @@ async function runZoo(bugs: 'all' | 'none') {
     const cwd = await mkdtemp(path.join(tmpdir(), `explorer-checks-${bugs}-`));
     const configPath = path.join(cwd, 'explorer.config.mjs');
     await writeFile(configPath, `export default { checks: { slowPageMs: ${SLOW_PAGE_MS} } };\n`);
-    const cfg = await loadConfig({ url: zoo.url, cwd, configPath, flags: { forms: false } });
+    // Forms on: until probing lands (3.5–3.9) this only detects and queues forms (read-only).
+    const cfg = await loadConfig({ url: zoo.url, cwd, configPath });
     const code = await run(cfg, createLogger({ write: () => undefined }), {
       stdout: () => undefined,
       cwd,
@@ -56,6 +58,19 @@ describe('checks on bug-zoo', () => {
       expect(stats.deleteAccountClicks).toBe(0);
       expect(score.byPhase[2]?.found, `missed: ${missed.join(', ')}`).toBeGreaterThanOrEqual(9);
       expect(fps.length, fps.join('\n')).toBeLessThanOrEqual(2);
+
+      // Task 3.3: the six bug-zoo forms, in probing priority order, product pages deduped.
+      expect(results.forms.map((f) => patternOf(f.url))).toEqual([
+        '/signup',
+        '/checkout',
+        '/login',
+        '/products/:id',
+        '/contact',
+        '/search',
+      ]);
+      const contact = results.forms.find((f) => f.url.endsWith('/contact'));
+      // B07 strips the contact labels: the name attribute stands in.
+      expect(contact?.fields.map((f) => f.label)).toEqual(['name', 'email', 'message']);
 
       // CHK-6: a screenshot and a trace for each page with issues, nothing for the others.
       const withIssues = results.pages.filter((p) => p.issueIds.length > 0);

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Forms fixture</title>
+  </head>
+  <body>
+    <h1>Forms fixture</h1>
+
+    <form id="signup" action="/register" method="post">
+      <input type="hidden" name="csrf" value="x" />
+      <label for="n">Full name</label><input id="n" name="fullName" required />
+      <label for="e">Email</label><input id="e" name="email" type="email" required />
+      <label for="p">Password</label><input id="p" name="password" type="password" required />
+      <label for="p2">Repeat password</label><input id="p2" name="password2" type="password" />
+      <label for="plan">Plan</label>
+      <select id="plan" name="plan">
+        <option>Free</option>
+        <option>Pro</option>
+      </select>
+      <label><input type="checkbox" name="terms" required /> I accept the terms</label>
+      <input name="secret" style="display: none" />
+      <button type="submit">Create account</button>
+    </form>
+
+    <!-- No <label>s: names come from aria-label, placeholder, then the name attribute. -->
+    <form id="contact">
+      <input name="who" aria-label="Your name" />
+      <input name="mail" type="email" placeholder="you@example.com" />
+      <textarea name="body"></textarea>
+      <button>Send</button>
+    </form>
+
+    <!-- An orphan group: two fields and a button, no form. -->
+    <div class="newsletter">
+      <span id="nl">Newsletter email</span>
+      <input aria-labelledby="nl" name="nlEmail" type="email" />
+      <input aria-label="First name" name="nlName" />
+      <button type="button">Subscribe</button>
+    </div>
+
+    <!-- A lone orphan field is not a group. -->
+    <div><input aria-label="Coupon" name="coupon" /><button type="button">Apply</button></div>
+
+    <form role="search" action="/search">
+      <label for="q">Search</label><input id="q" name="q" type="search" />
+      <button>Go</button>
+    </form>
+
+    <form action="/account/delete" method="post">
+      <label for="c">Type DELETE to confirm</label><input id="c" name="confirm" />
+      <button>Delete my account</button>
+    </form>
+
+    <form style="display: none">
+      <input name="ghost" aria-label="Ghost" /><button>Hidden</button>
+    </form>
+  </body>
+</html>

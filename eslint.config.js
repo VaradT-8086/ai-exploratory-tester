@@ -39,6 +39,12 @@ function moduleBoundaries() {
     ...['crawler', 'checks', 'store', 'report', 'llm'].map((m) =>
       rule([`src/${m}/**/*.ts`], [...others(m), '../run.js', '../cli.js'], true),
     ),
+    // agent may also use llm (section 8).
+    rule(
+      ['src/agent/**/*.ts'],
+      [...others('agent').filter((g) => g !== '../llm/*'), '../run.js', '../cli.js'],
+      true,
+    ),
   ];
 }
 

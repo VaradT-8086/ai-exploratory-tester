@@ -1,3 +1,4 @@
+import { detectForms, FormQueue } from './agent/forms.js';
 import path from 'node:path';
 import { cleanAssets } from './checks/evidence.js';
 import { createPageChecks, failureFinding } from './checks/index.js';
@@ -142,6 +143,8 @@ async function pipeline(
   const t0 = performance.now();
   const store = new RunStore();
   const checks = createPageChecks(cfg, log);
+  const formQueue = new FormQueue();
+  const formOpts = { denyRe: cfg.safety.denyRe, flows: cfg.tests.flows };
   const result = await crawl(
     cfg,
     {
@@ -150,6 +153,20 @@ async function pipeline(
       onPage: async (page, record) => {
         record.issueIds = store.addIssues(record.id, await checks.after(page, record));
       },
+      ...(cfg.forms.enabled && {
+        onForm: async (page, record) => {
+          try {
+            const found = await detectForms(page, record, formOpts, (reason, f) =>
+              log.debug(
+                `form skipped on ${pathOf(record.url)} (${f.submit ?? 'no submit'}): ${reason}`,
+              ),
+            );
+            if (formQueue.add(found)) log.debug(`forms: ${formQueue.size} found so far`);
+          } catch (err) {
+            log.warn(`form detection failed on ${pathOf(record.url)}: ${(err as Error).message}`);
+          }
+        },
+      }),
     },
     budget,
     log,
@@ -172,8 +189,16 @@ async function pipeline(
   }
   const t2 = performance.now();
 
-  // 4. forms and flows: Phase 3
-  if (cfg.forms.enabled) log.info('form probing and test generation are not built yet (Phase 3)');
+  // 4. forms and flows
+  if (cfg.forms.enabled) {
+    const selected = formQueue.selected(cfg.forms.maxForms);
+    for (const f of selected) store.addForm(f.record);
+    log.info(
+      `forms: ${formQueue.size} found, ${selected.length} queued` +
+        (selected.length ? ` (${selected.map((f) => f.kind).join(', ')})` : ''),
+    );
+    log.info('form probing and test generation are not built yet (tasks 3.5–3.9)');
+  }
 
   // 5. persist
   const res = store.toResult({

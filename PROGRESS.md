@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M4
-Current task: 3.6
+Current task: 3.7
 Last updated: 2026-12-09
 
 ## Task status
@@ -37,7 +37,7 @@ Last updated: 2026-12-09
 - [x] 3.3 Form detection
 - [x] 3.4 MCP client
 - [x] 3.5 Plan
-- [ ] 3.6 Act
+- [x] 3.6 Act
 - [ ] 3.7 Replay
 - [ ] 3.8 Evidence + judge
 - [ ] 3.9 Orchestrator wiring
@@ -286,6 +286,13 @@ Issues in results.json: 10
   - **Post-processing (`finalisePlan`):** the first realistic set first, other realistic sets dropped, edges capped at `maxFormSets − 1`, edge keys mapped to the realistic keys by case and spacing, unique set names, and a `+<n>` email tag for each edge set that repeats or leaves out the realistic email.
   - The plan.v1 prompt asks for `example.com` emails, passwords of at least 12 characters, and the page's demo credentials for a login form (bug-zoo shows them on `/login`). It is frozen from now on.
   - Prompts load from `src/agent/prompts/` at runtime; `npm run build` copies them to `dist/agent/prompts/`.
+- 2026-12-09 — Task 3.6 — Act step (`src/agent/act.ts`, `prompts/act.v1.md`):
+  - act.v1 follows the section 14 outline. One difference: the values, URL and starting snapshot (the plan step's trimmed snapshot, which saves the model a first `browser_snapshot` call) go in the first user message, so the system prompt is the same for every form. Temperature 0.2, the model-facing tools with their live schemas, and every tool result trimmed to ≤ 6,000 characters (snapshots around the form). act.v1 is frozen from now on.
+  - **Ends** on `DONE: …` with no tool calls; a text reply without `DONE:` gets one nudge, then the loop stops (`no-done`). It also ends at `maxAgentSteps` LLM calls (`max-steps`). `BudgetExceeded` propagates, and the calls made so far stay in the action log.
+  - **Guardrails** answer the model with an `Error: …` string, and the refused call goes into the action log with `ok: false`: tools outside the model set, navigation out of scope (relative URLs resolved against the current page), and clicks whose `element` description, snapshot name or locator matches the denylist.
+  - **Template:** the successful fill_form/type/select_option/click/press_key calls up to and including the submit. The submit is the last successful click on a button (by its code line or description), Enter, or type-with-submit; failing that, the last click. A checkbox click before the submit stays in the template.
+  - **Evidence mark:** an optional `mark()` runs, outside the action log, just before every call that may submit. The one before the template's submit is returned for 3.8's "since the submit" evidence.
+  - **Verify:** plan + act on real MCP and bug-zoo `/contact` with scripted FakeProvider replies (refs read from the live snapshot): stop `done`, `DONE: Thanks, Ada. We will reply within two working days.`, template = fill_form (3 locator lines `locator('#name')` …) + click (`getByRole('button', { name: 'Send message' })`), mark taken before the click.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

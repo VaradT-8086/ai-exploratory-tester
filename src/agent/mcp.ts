@@ -37,7 +37,7 @@ export interface ToolResult {
 }
 
 /** What the agent steps need from a session (unit tests pass a fake). */
-export type AgentMcp = Pick<McpSession, 'call' | 'modelTools'>;
+export type AgentMcp = Pick<McpSession, 'call' | 'modelTools' | 'actionLog'>;
 
 /** The lines of a result's `### Ran Playwright code` block (`await page.…;`), comments dropped. */
 export function codeLines(text: string): string[] {

@@ -19,6 +19,8 @@ export interface PlanOutcome {
   plan: FormPlan;
   /** The trimmed snapshot the plan was made from (act starts from the same page state). */
   snapshot: string;
+  /** The whole snapshot YAML (act looks element names up in it for the denylist). */
+  yaml: string;
 }
 
 const EMAIL = /^([^\s@+]+)(\+[^\s@]*)?@([^\s@]+\.[^\s@]+)$/;
@@ -157,7 +159,7 @@ export async function planForm(
     const parsed = parseReply(PlanSchema, reply.text);
     const error = parsed.ok ? problemWith(parsed.value) : parsed.error;
     if (parsed.ok && !error) {
-      return { plan: finalisePlan(parsed.value, opts.maxFormSets), snapshot };
+      return { plan: finalisePlan(parsed.value, opts.maxFormSets), snapshot, yaml };
     }
     lastError = error ?? 'invalid reply';
     messages.push(

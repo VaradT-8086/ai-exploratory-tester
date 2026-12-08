@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { AgentMcp, ToolResult } from '../../src/agent/mcp.js';
+import { codeLines, type AgentMcp, type ToolResult } from '../../src/agent/mcp.js';
 import type { McpCall } from '../../src/core/types.js';
 import type { ToolDef } from '../../src/llm/provider.js';
 
@@ -38,7 +38,15 @@ export class FakeMcp implements AgentMcp {
     if (!h) throw new Error(`FakeMcp: no handler for ${name}`);
     const r = h(args, n);
     const result = typeof r === 'string' ? { ok: true, text: r, images: [] } : r;
-    this.actionLog?.push({ tool: name, args, ok: result.ok, summary: 'fake', ms: 0 });
+    const code = result.ok ? codeLines(result.text) : [];
+    this.actionLog?.push({
+      tool: name,
+      args,
+      ok: result.ok,
+      summary: 'fake',
+      ms: 0,
+      ...(code.length > 0 && { code }),
+    });
     return result;
   }
 }

@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M0
-Current task: 1.5
+Current task: 1.6
 Last updated: 2026-12-08
 
 ## Task status
@@ -10,7 +10,7 @@ Last updated: 2026-12-08
 - [x] 1.2 Logger, hash, budget
 - [x] 1.3 Core types + URL utilities
 - [x] 1.4 Config
-- [ ] 1.5 CLI skeleton
+- [x] 1.5 CLI skeleton
 - [ ] 1.6 bug-zoo (B01–B10)
 - [ ] 1.7 CI lint + tests
 - [ ] CHECKPOINT M0
@@ -61,6 +61,7 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 1.2 verify: lint + typecheck + `npm test` → exit 0, 24 tests in 4 files (hash 8, budget 7, logger 6, errors 3). Placeholder test removed.
 - 2026-12-08 — Task 1.3 verify: `npm test` → exit 0, 82 tests in 5 files; `url.test.ts` has 58 (normalise 26, pathOf 2, inScope 17, patternOf 13).
 - 2026-12-08 — Task 1.4 verify (no task-specific Verify line; used the section 2 gate): lint + typecheck + `npm test` → exit 0, 116 tests in 6 files (`config/load.test.ts` 34). The exit-2 path is checked in 1.5.
+- 2026-12-08 — Task 1.5 verify: `npm run dev -- http://localhost:3000 --depth 2` → prints the resolved config with `maxDepth: 2`, exit 0 (warns that GEMINI_API_KEY is unset and continues with forms disabled). `npm run dev -- https://example.com` → "Refusing to explore example.com ...", exit 2. Lint + typecheck + `npm test` → 150 tests in 7 files (`cli.test.ts` 34). `npm run build` compiles, and `node dist/cli.js` runs (exit 2 on the gate, `--version` prints 0.1.0).
 
 ## Decisions & deviations
 <!-- date — what changed — why -->
@@ -79,6 +80,9 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 1.4 — Config sections are strict objects, so unknown keys (typos such as `maxDepht`) are rejected with `scope: Unrecognized key: "maxDepht"`. zod 4 phrases type errors as `Invalid input: expected number, received string` (WORKFLOW's example used the zod 3 wording).
 - 2026-12-08 — Task 1.4 — `ResolvedConfig` derived fields: `scope.includeRe`/`excludeRe` (so `inScope(url, cfg.scope)` works directly), `safety.denyRe` (case-insensitive), absolute `report.outDir`, `apiKeyPresent`, `configPath`, plus runtime flags `llm.smart` (`--smart`) and `llm.cache` (false with `--no-cache`), which aren't config-file keys. `summariseConfig(cfg, cwd)` writes paths relative to cwd, so no home directory leaks into a published report, and shows the key only as `[redacted]`/`missing`.
 - 2026-12-08 — Task 1.4 — `src/index.ts` (`defineConfig` + type exports) and the root `explorer.config.ts` (section 7 example) were created here, since the config file needs them. ESLint's JS override now also covers `.mjs`/`.cjs` (the config test fixtures).
+- 2026-12-08 — Task 1.5 — `explorer report <results.json>` is registered but exits 2 with "not available yet (Task 2.11)" until the report module exists.
+- 2026-12-08 — Task 1.5 — `main(argv, deps)` takes injectable deps (`loadEnv`, `loadConfig`, `run`, stdout/stderr, env, cwd), so the CLI tests stub `run()` as M-03 asks. Until Task 2.12, the default `run` is `printConfig`, which prints `summariseConfig` with `util.inspect` (hence `maxDepth: 2` literally). The entry-point guard compares realpaths, so the module can be imported by tests without running.
+- 2026-12-08 — Task 1.5 — Numeric flags are parsed with `Number()` and rejected by commander when they aren't numbers. Integer and range checks are left to zod, so `--depth -1` reports `scope.maxDepth: ...`. `--provider` and `--fail-on` use commander `choices`. Usage errors from commander (unknown option, missing URL, bad choice) also exit 2. An invalid positional URL exits 2. The safety gate runs before any config loading.
 - 2026-12-08 — Task 1.1 — Every dependency is pinned exactly in package.json (`--save-exact`), not just `@playwright/mcp` — this makes builds reproducible beyond what the lockfile alone gives.
 
 ## Blockers

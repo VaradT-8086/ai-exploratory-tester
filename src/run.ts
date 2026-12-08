@@ -7,6 +7,7 @@ import type { Logger } from './core/logger.js';
 import type { PageRecord, RunResult } from './core/types.js';
 import { pathOf } from './core/url.js';
 import { crawl as realCrawl } from './crawler/crawler.js';
+import { pageTree, type TreeNode } from './report/tree.js';
 import { RunStore, writeResults } from './store/store.js';
 
 export interface RunDeps {
@@ -22,25 +23,24 @@ export interface RunDeps {
  * page: path, status and how it was reached. No timings, so two runs can be diffed directly.
  */
 export function renderSiteMap(pages: readonly PageRecord[]): string {
-  const children = new Map<string, PageRecord[]>();
-  const roots: PageRecord[] = [];
-  const ids = new Set(pages.map((p) => p.id));
-  for (const p of pages) {
-    if (p.parentId !== undefined && ids.has(p.parentId)) {
-      const list = children.get(p.parentId) ?? [];
-      list.push(p);
-      children.set(p.parentId, list);
-    } else roots.push(p);
-  }
   const lines: string[] = [];
-  const walk = (p: PageRecord, indent: number): void => {
+  const walk = (n: TreeNode, indent: number): void => {
+    const p = n.page;
     const how =
       p.reachedBy.kind === 'start' ? 'start' : `${p.reachedBy.kind} "${p.reachedBy.label}"`;
     lines.push(`${'  '.repeat(indent)}${pathOf(p.url)}  ${p.status}  ${how}`);
-    for (const c of children.get(p.id) ?? []) walk(c, indent + 1);
+    for (const c of n.children) walk(c, indent + 1);
   };
-  for (const r of roots) walk(r, 0);
+  for (const r of pageTree(pages)) walk(r, 0);
   return lines.length ? `${lines.join('\n')}\n` : '';
+}
+
+/** `file` relative to `cwd` with forward slashes when it is inside cwd; otherwise as given. */
+export function displayPath(file: string, cwd: string): string {
+  const rel = path.relative(cwd, file);
+  return rel && !rel.startsWith('..') && !path.isAbsolute(rel)
+    ? rel.split(path.sep).join('/')
+    : file;
 }
 
 /** `3 critical, 6 major, 5 minor` for the summary line (zero counts omitted). */
@@ -120,7 +120,7 @@ export async function run(
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
 
   stdout(renderSiteMap(res.pages));
-  const rel = path.relative(cwd, file).split(path.sep).join('/');
+  const rel = displayPath(file, cwd);
   log.info(`links checked in ${linkSecs}s · results: ${rel}`);
   log.info(
     `${res.pages.length} pages · ${res.issues.length} issues${severityCounts(res.issues)} · ` +

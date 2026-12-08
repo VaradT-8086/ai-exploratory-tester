@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M3
-Current task: 2.11
+Current task: 2.12
 Last updated: 2026-12-08
 
 ## Task status
@@ -27,7 +27,7 @@ Last updated: 2026-12-08
 - [x] 2.9 Store, grouping, severity
 - [x] 2.10 Score script
 - [x] CHECKPOINT M2 (approved 2026-12-08)
-- [ ] 2.11 HTML report
+- [x] 2.11 HTML report
 - [ ] 2.12 Orchestrator v1
 - [ ] CHECKPOINT M3
 ### Phase 3 — AI layer
@@ -209,6 +209,9 @@ Issues in results.json: 10
 - 2026-12-08 — Task 2.9 — axe runs with `setLegacyMode()`: the default `@axe-core/playwright` mode opens a helper page in the same context for `finishRun`, and the crawler's guard closes every new page immediately, so every page got `check:a11y failed: Target page, context or browser has been closed` in the first real run. Legacy mode runs `axe.run()` in the page; cross-origin iframes aren't analysed (none on bug-zoo). The new crawl-hooks fixture test covers this.
 - 2026-12-08 — Task 2.10 — `scripts/score.ts` validates `bugs.json` with zod (`match.type` is one type or a non-empty list meaning any-of; unknown match keys are rejected; every `expectedNoise` entry needs `{ match, reason }`). An issue matches when every field the rule sets matches: `urlPattern` is a substring of the `pathOf` (path + query) of any page in the issue's `pageIds`, of `evidence.url`, or of a broken-link referrer; `axeRule` equals `evidence.ruleId`; `messageIncludes` is a case-sensitive substring of the title or the message. A false positive is an issue matching no bug of any phase and no noise entry. Exit 0 for any score, but 2 when a file can't be read or parsed (a missing results.json isn't a score). `expectedNoise` stays `[]`.
 - 2026-12-08 — Task 2.10 — `test/integration/checks.zoo.test.ts` runs the M2 checkpoint gates in CI with a shortened B05 delay (2 s) and threshold (1.5 s). It adds about 74 s to `npm test`, in parallel with the other files.
+- 2026-12-08 — Task 2.11 — The report is rendered on the server: `template.ts` builds every element and passes all page/LLM text through `esc()` (`& < > " '`). `client.js` (152 lines) only toggles `hidden`/`open`, reads `data-*` attributes and sets `textContent`; a unit test fails if it contains `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval(`, or grows past 250 lines. The inlined `#data` JSON escapes `<`, `>`, `&`, U+2028 and U+2029 as `\u` sequences. Screenshot/trace paths are used only when they match `^assets/[A-Za-z0-9._-]+\.(png|zip)$`, and page URLs are shown as text, never as links.
+- 2026-12-08 — Task 2.11 — Additions beyond M-08: a CSP `<meta>` (`default-src 'none'`, script and style pinned by sha256 hash, `img-src 'self' file:`) as defence in depth; new files `report/tree.ts` (site-map forest, also used by `run.ts` `renderSiteMap`) and `report/style.ts` (the inlined CSS). `buildReport` validates results.json with a loose zod schema (fields the report reads; version must be 1) and throws `ConfigError` (exit 2) for a missing, unparseable or wrong-shape file. Forms and Generated tests are placeholder sections with empty-state text until 3.9/3.13.
+- 2026-12-08 — Task 2.11 — The trace command is `npx playwright show-trace <outDir relative to cwd>/assets/<id>.zip`. When the outDir is outside cwd it is `assets/<id>.zip` with "Run from the report folder", so no absolute path is ever written. `explorer report <results.json>` writes `index.html` next to the results file (no config, browser or crawl). `build` now also copies `src/report/client.js` to `dist/report/` (tsc doesn't emit `.js` sources). `.gitignore` and `.prettierignore` now say `/report`: the unanchored `report` also matched `src/report/`, which would have left the module untracked and unformatted.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

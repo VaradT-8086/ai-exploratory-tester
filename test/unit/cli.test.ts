@@ -1,9 +1,12 @@
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { CommanderError } from 'commander';
 import { describe, expect, it, vi } from 'vitest';
 import { EXIT, exitCodeFor, isLocalTarget, main, type CliDeps } from '../../src/cli.js';
 import { loadConfig, type ResolvedConfig } from '../../src/config/load.js';
 import { ConfigError } from '../../src/core/errors.js';
+import { fixtureResult } from '../fixtures/report/result.js';
 
 const FIX = path.resolve(import.meta.dirname, '../fixtures/config');
 const EMPTY_DIR = path.resolve(import.meta.dirname, 'core'); // no explorer.config.ts here
@@ -209,18 +212,39 @@ describe('main: usage and config errors → exit 2', () => {
     expect(err).toContain('llm.maxLlmCalls: Invalid input: expected number, received string');
   });
 
-  it('says the report command is not available yet', async () => {
-    const { code, err, run } = await cli(['report', 'report/results.json']);
-    expect(code).toBe(EXIT.USAGE);
-    expect(run).not.toHaveBeenCalled();
-    expect(err).toContain('not available yet');
-  });
-
   it('exits 0 for --help', async () => {
     const { code, out } = await cli(['--help']);
     expect(code).toBe(EXIT.OK);
     expect(out).toContain('--i-have-permission');
     expect(out).toContain('--no-forms');
+  });
+});
+
+describe('main: report command', () => {
+  it('rebuilds index.html next to results.json without running the pipeline', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'cli-report-'));
+    await writeFile(path.join(dir, 'results.json'), JSON.stringify(fixtureResult()));
+    const loadCfg = vi.fn(loadConfig);
+    const { code, out, run } = await cli(['report', 'results.json'], {
+      cwd: dir,
+      loadConfig: loadCfg,
+    });
+    expect(code).toBe(EXIT.OK);
+    expect(run).not.toHaveBeenCalled();
+    expect(loadCfg).not.toHaveBeenCalled();
+    expect(out).toBe('index.html\n');
+    expect(await readFile(path.join(dir, 'index.html'), 'utf8')).toContain('<!DOCTYPE html>');
+  });
+
+  it('exits 2 for a missing or invalid results.json', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'cli-report-'));
+    const missing = await cli(['report', 'nope.json'], { cwd: dir });
+    expect(missing.code).toBe(EXIT.USAGE);
+    expect(missing.err).toMatch(/Cannot read .*nope\.json \(ENOENT\)/);
+    await writeFile(path.join(dir, 'bad.json'), '{"version": 1}');
+    const bad = await cli(['report', 'bad.json'], { cwd: dir });
+    expect(bad.code).toBe(EXIT.USAGE);
+    expect(bad.err).toContain('bad.json: startedAt');
   });
 });
 

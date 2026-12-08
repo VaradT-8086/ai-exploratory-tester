@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync, realpathSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspect } from 'node:util';
 import { Command, CommanderError, InvalidArgumentError, Option } from 'commander';
@@ -13,13 +14,14 @@ import {
 import { API_KEY_ENV, FAIL_ON, PROVIDERS } from './config/schema.js';
 import { ConfigError } from './core/errors.js';
 import { createLogger, type Logger } from './core/logger.js';
+import { buildReport } from './report/build.js';
 
 /** Exit codes from WORKFLOW.md section 7. */
 export const EXIT = { OK: 0, ISSUES: 1, USAGE: 2, FATAL: 3 } as const;
 
 // Moved to core so the crawler can use it (robots.txt is skipped for local targets).
 import { isLocalTarget } from './core/url.js';
-import { run } from './run.js';
+import { displayPath, run } from './run.js';
 export { isLocalTarget };
 
 /** Map a thrown error to an exit code: config/usage errors are 2, anything else is fatal (3). */
@@ -170,8 +172,10 @@ export async function main(argv: string[], overrides: Partial<CliDeps> = {}): Pr
     .command('report')
     .description('rebuild report/index.html from a results.json')
     .argument('<results.json>', 'path to results.json')
-    .action(() => {
-      throw new ConfigError('`explorer report` is not available yet (Task 2.11).');
+    .action(async (file: string) => {
+      const resultsPath = path.resolve(deps.cwd, file);
+      const html = await buildReport(resultsPath, path.dirname(resultsPath), { cwd: deps.cwd });
+      deps.stdout(`${displayPath(html, deps.cwd)}\n`);
     });
 
   try {

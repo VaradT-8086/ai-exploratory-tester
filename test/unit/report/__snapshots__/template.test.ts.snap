@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`renderReport > summary section snapshot 1`] = `
+"<section id="summary" aria-label="Summary">
+<div class="cards"><button type="button" class="card total" data-all=""><span class="n">3</span><span class="l">issues</span></button><button type="button" class="card sev-critical" data-sev="critical"><span class="n">2</span><span class="l">critical</span></button><button type="button" class="card sev-major" data-sev="major"><span class="n">0</span><span class="l">major</span></button><button type="button" class="card sev-minor" data-sev="minor"><span class="n">1</span><span class="l">minor</span></button></div>
+<div class="cards types"><button type="button" class="card type" data-type="api-failure"><span class="n">1</span><span class="l">api-failure</span></button><button type="button" class="card type" data-type="page-exception"><span class="n">1</span><span class="l">page-exception</span></button><button type="button" class="card type" data-type="slow-page"><span class="n">1</span><span class="l">slow-page</span></button></div>
+</section>"
+`;

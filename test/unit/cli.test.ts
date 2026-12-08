@@ -28,7 +28,7 @@ async function cli(argv: string[], overrides: Partial<CliDeps> & { defaultRun?: 
     ...(defaultRun ? {} : { run }),
     stdout: (s) => void (out += s),
     stderr: (s) => void (err += s),
-    env: { GEMINI_API_KEY: 'AIza-test-key', OPENAI_API_KEY: 'sk-test-key' },
+    env: { GEMINI_API_KEY: 'fake-gemini-key', OPENAI_API_KEY: 'fake-openai-key' },
     cwd: EMPTY_DIR,
     color: false,
     ...rest,
@@ -71,7 +71,7 @@ describe('main: default command', () => {
     expect(out).toContain('maxDepth: 2');
     expect(out).toContain("baseURL: 'http://localhost:3000'");
     expect(out).toContain("apiKey: '[redacted]'");
-    expect(out).not.toContain('AIza-test-key');
+    expect(out).not.toContain('fake-gemini-key');
   });
 
   it('maps every flag onto its config key', async () => {
@@ -240,7 +240,7 @@ describe('main: missing API key', () => {
 
   it('checks the key of the selected provider', async () => {
     const { err, cfg } = await cli(['http://localhost:3000', '--provider', 'openai'], {
-      env: { GEMINI_API_KEY: 'AIza-x' },
+      env: { GEMINI_API_KEY: 'fake-gemini-key' },
     });
     expect(err).toContain('OPENAI_API_KEY is not set');
     expect(cfg?.forms.enabled).toBe(false);

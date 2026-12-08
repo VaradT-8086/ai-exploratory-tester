@@ -257,13 +257,16 @@ describe('loadConfig: validation', () => {
 });
 
 describe('API key handling', () => {
-  const SECRET = 'AIza-test-secret-value';
+  const SECRET = 'fake-gemini-secret-value';
 
   it('reports key presence for the selected provider only', async () => {
     expect((await load({ env: { GEMINI_API_KEY: SECRET } })).apiKeyPresent).toBe(true);
     expect((await load({ env: { OPENAI_API_KEY: SECRET } })).apiKeyPresent).toBe(false);
     expect((await load({ env: { GEMINI_API_KEY: '  ' } })).apiKeyPresent).toBe(false);
-    const openai = await load({ env: { OPENAI_API_KEY: 'sk-x' }, flags: { provider: 'openai' } });
+    const openai = await load({
+      env: { OPENAI_API_KEY: 'fake-openai-key' },
+      flags: { provider: 'openai' },
+    });
     expect(openai.apiKeyPresent).toBe(true);
   });
 

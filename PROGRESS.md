@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M4
-Current task: 3.4
+Current task: 3.5 (after the interim report)
 Last updated: 2026-12-09
 
 ## Task status
@@ -35,7 +35,7 @@ Last updated: 2026-12-09
 - [x] 3.1 LLM providers
 - [x] 3.2 Cache
 - [x] 3.3 Form detection
-- [ ] 3.4 MCP client
+- [x] 3.4 MCP client
 - [ ] 3.5 Plan
 - [ ] 3.6 Act
 - [ ] 3.7 Replay
@@ -268,6 +268,16 @@ Issues in results.json: 10
   - **Queue:** `FormQueue` dedupes by `FormRecord.id` (first page wins) and caps at `forms.maxForms` by priority, then discovery order. Selected forms go into `results.forms`.
   - **New ESLint boundary:** `src/agent` may import core, llm and config types only.
   - **Verify:** the `checks.zoo` pipeline now runs with forms on. It finds `/signup`, `/checkout`, `/login`, `/products/:id` (5 product pages, 1 form), `/contact` and `/search`, in that order, and Phase 2 stays at ≥ 9/10 with ≤ 2 FP.
+- 2026-12-09 — Task 3.4 — MCP client (`src/agent/mcp.ts`, `src/agent/tools.ts`):
+  - **Spawning:** `@playwright/mcp` 0.0.86 (the server reports Playwright `1.66.0-alpha-2026-11-18`) is run from the installed `cli.js` with `process.execPath`, not through `npx`. `cli.js` isn't in the package's `exports`, so its path is resolved from `package.json`. Flags: `--headless --isolated --browser chromium --output-dir <temp>/out [--storage-state <file>]`. `--browser chromium` works even though `--help` lists only chrome/firefox/webkit/msedge, so the `--config` fallback wasn't needed.
+  - **Tools:** the server offers 25. The model gets 8: navigate, snapshot, click, type, fill_form, select_option, press_key, wait_for. The orchestrator alone gets navigate_back, network_requests, console_messages and take_screenshot. Everything else, including `browser_run_code_unsafe` and `browser_evaluate`, is refused (`ok: false`).
+  - **Start-up check:** the required tools and the argument properties replay relies on (`click.target`, `type.target/text`, `fill_form.fields[].target/value`, `select_option.target/values`, `network_requests.static`, `console_messages.level`) are checked against the live schemas, with an `McpError` that names what's missing and the pinned version.
+  - **SDK difference 1, working directory:** `navigate` and `click` replies don't include the snapshot. They write `page-<timestamp>.yml` (plus console logs) into the server's working directory, and the first probe left `.playwright-mcp/` in the repo (removed). The server now runs in its own temp directory, which `close()` deletes.
+  - **SDK difference 2, `filename`:** snapshot, take_screenshot, network_requests and console_messages accept `filename`, resolved against that working directory. It's removed from the schemas the model sees and from every call.
+  - **`stabilise()`:** replaces the timestamps in the output file names with `<time>`, for the warm-cache run.
+  - **Replies:** `browser_snapshot` returns the YAML inline. `network_requests` numbers its entries (`5. [POST] … => [400]`), so evidence can count the requests made before a submit. A tool error comes back as `isError` with `### Error …`.
+  - **Calls and lifecycle:** every call goes to `actionLog` as an `McpCall` with a ≤ 200-char summary (the Playwright code line when there is one). A crashed server gets one restart; a second crash throws `McpError`. `close()` closes the client, kills the process and removes the temp directory, and no browser processes are left behind.
+  - **Fixture:** `test/fixtures/mcp/tools-0.0.86.json` is the recorded tool list.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

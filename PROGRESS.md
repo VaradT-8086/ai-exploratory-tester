@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M2
-Current task: CHECKPOINT M2
+Current task: CHECKPOINT M2 — waiting for human approval before M3 (2.11)
 Last updated: 2026-12-08
 
 ## Task status
@@ -26,7 +26,7 @@ Last updated: 2026-12-08
 - [x] 2.8 Evidence
 - [x] 2.9 Store, grouping, severity
 - [x] 2.10 Score script
-- [ ] CHECKPOINT M2
+- [x] CHECKPOINT M2 (awaiting approval)
 - [ ] 2.11 HTML report
 - [ ] 2.12 Orchestrator v1
 - [ ] CHECKPOINT M3
@@ -57,6 +57,41 @@ Last updated: 2026-12-08
 
 ## Checkpoint results
 <!-- paste score output, timings, costs per checkpoint -->
+
+### CHECKPOINT M2 — 2026-12-08 (branch `m2-checks`, not pushed)
+- `npm run lint && npm run typecheck && npm test` (+ `npm run build`): green, **482/482 tests, 27 files, 0 skipped**, about 75 s. New in M2: checks/attach 7, checks/checks 43, checks/links 20, checks/evidence 14, store/severity 27, store/group 23, store/store 9, scripts/score 17, checks-fixtures 3 (real Chromium + axe), checks.zoo 2 (whole run on bug-zoo); plus 1 queue, 2 CLI/config, 3 run tests, and the crawl fixture test's hook-order/log-format checks.
+- **How it was run:** `explore:zoo` is hard-wired to port 3000, so a scratchpad script started bug-zoo with `startZoo({ BUGS })` (free port, real 4 s `/search` delay), ran `tsx src/cli.ts <zoo-url> --no-forms --out report` (the same command `npm run explore:zoo -- --no-forms` runs, on the zoo's port), read `/__zoo/stats`, and stopped the zoo through the helper. Then `npm run score`. BUGS=none used `--out <scratch>/cp-none`.
+- **BUGS=all:** 23 pages, **10 issues (4 critical, 5 major, 1 minor)**, one per page bug. Crawl 40.8 s, 42.4 s wall (M1: 33 s → **+7.8 s, ≈ +24 %** for axe on every page, tracing and evidence). 3 uncrawled links probed (pattern cap), 0 broken. Delete-account clicks: **0**.
+- **BUGS=none:** 23 pages, **0 issues**, crawl 34.9 s, 36.6 s wall. Delete-account clicks: 0.
+- **Evidence:** `report/assets` holds 40 files = a `.png` + `.zip` for each of the 20 pages with issues, nothing for the 3 clean pages; 15 MB in total.
+- **Published-output checks:** `grep -c "/home/" report/results.json` → **0**; `grep -cE "AIza|sk-" report/results.json` → **0**.
+- `expectedNoise` stays `[]`: no benign issue showed up. Secondary effects are handled by rules (Chromium's `Failed to load resource` lines for URLs already reported; B10 seen from every account tab is grouped into one issue).
+- `npm run score`:
+```
+Score: report/results.json vs bug-zoo/bugs.json
+
+ID   Slug                   Phase  Result  Matched by
+B01  broken-footer-link     2      FOUND   http-error · HTTP 404 on /about-us · /about-us
+B02  products-page3-500     2      FOUND   http-error · HTTP 500 on /products?page=3 · /products?page=3
+B03  reviews-api-500        2      FOUND   api-failure · API GET /api/reviews/1 → 500 · /products/1, /products/2, /products/3 +2
+B04  cart-typeerror         2      FOUND   page-exception · Uncaught TypeError: Cannot read properties of undefined (reading 'map') · /cart
+B05  slow-search            2      FOUND   slow-page · Slow page: /search (4024 ms) · /search
+B06  img-no-alt             2      FOUND   a11y · a11y image-alt: Images must have alternative text · /, /products, /products/1 +6
+B07  contact-no-labels      2      FOUND   a11y · a11y label: Form elements must have labels · /contact
+B08  low-contrast-button    2      FOUND   a11y · a11y color-contrast: Elements must meet minimum color contrast ratio thresholds · /checkout
+B09  hidden-menu-404        2      FOUND   http-error · HTTP 404 on /press · /press
+B10  spa-orders-rejection   2      FOUND   page-exception · Uncaught TypeError: Cannot read properties of undefined (reading 'map') · /account, /account/orders, /account/profile +1
+B11  signup-empty-password  3      missed  —
+B12  signup-long-name-500   3      missed  —
+B13  contact-emoji-stack    3      missed  —
+B14  checkout-negative-qty  3      missed  —
+
+Page bugs (phase 2): 10/10
+Form bugs (phase 3): 0/4
+False positives: 0
+Expected noise ignored: 0
+Issues in results.json: 10
+```
 
 ### CHECKPOINT M1 — 2026-12-08 (branch `m1-crawler`, not pushed)
 - **Approved 2026-12-08.** The human pushed `m1-crawler`; CI is green on GitHub and `main` now points at it. M2 starts on `m2-checks`, branched from `origin/main`.

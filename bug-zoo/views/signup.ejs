@@ -3,7 +3,7 @@
 <form class="api-form" data-api="/api/signup" novalidate>
   <div class="field">
     <label for="name">Name</label>
-    <input id="name" name="name" autocomplete="name" required maxlength="100" aria-describedby="name-error">
+    <input id="name" name="name" autocomplete="name" required<% if (nameMax) { %> maxlength="100"<% } %> aria-describedby="name-error">
     <p class="field-error" id="name-error"></p>
   </div>
   <div class="field">

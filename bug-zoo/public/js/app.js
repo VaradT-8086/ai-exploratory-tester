@@ -1,7 +1,7 @@
 // Shared client logic: the "More" menu, API-backed forms, product reviews, and the cart.
 (() => {
   const bugs = new Set((document.body.dataset.bugs || '').split(' ').filter(Boolean));
-  const money = (cents) => `$${(cents / 100).toFixed(2)}`;
+  const money = (cents) => `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toFixed(2)}`;
 
   function el(tag, props = {}, ...children) {
     const node = Object.assign(document.createElement(tag), props);

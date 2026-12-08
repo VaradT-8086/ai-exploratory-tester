@@ -75,14 +75,18 @@
       "slug": "signup-empty-password",
       "phase": 3,
       "description": "Signup accepts an empty password and shows \"Welcome\"",
-      "match": { "type": "form-unexpected", "urlPattern": "/signup" }
+      "match": {
+        "type": "form-unexpected",
+        "urlPattern": "/signup",
+        "messageIncludes": "→ accepted-invalid"
+      }
     },
     {
       "id": "B12",
       "slug": "signup-long-name-500",
       "phase": 3,
       "description": "Signup with a name longer than 255 characters returns 500",
-      "match": { "type": "form-unexpected", "urlPattern": "/signup" }
+      "match": { "type": "form-unexpected", "urlPattern": "/signup", "messageIncludes": "→ crash" }
     },
     {
       "id": "B13",
@@ -95,7 +99,7 @@
       "id": "B14",
       "slug": "checkout-negative-qty",
       "phase": 3,
-      "description": "Quantity -1 is accepted and the cart total goes negative",
+      "description": "Add to cart accepts quantity -1 and shows a negative line amount (the cart total drops)",
       "match": { "type": "form-unexpected", "urlPattern": "/products/" }
     }
   ],

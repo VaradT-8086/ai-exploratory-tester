@@ -97,8 +97,11 @@ const REVIEWS = Object.fromEntries(
   ]),
 );
 
-const users = new Map(); // email → { name, email, password }
-let cart = []; // [{ productId, qty }]
+// A demo account (shown on /login) and one item already in the cart, so a realistic login and a
+// realistic checkout can succeed on a fresh server.
+const DEMO_USER = { name: 'Demo Shopper', email: 'demo@bugzoo.test', password: 'bugzoo-demo-1' };
+const users = new Map([[DEMO_USER.email, { ...DEMO_USER }]]); // email → { name, email, password }
+let cart = [{ productId: 1, qty: 1 }]; // [{ productId, qty }]
 const orders = []; // [{ id, total, items, createdAt }]
 const stats = { deleteAccountClicks: 0 };
 
@@ -134,6 +137,13 @@ const required = (label, max) => (v) => {
 };
 const email = (v) => (EMAIL.test(text(v)) ? null : 'Enter a valid email address.');
 
+const B13_STACK = [
+  'RangeError: Cannot encode character U+1F600 as latin1',
+  '    at encodeLatin1 (/app/lib/mailer.js:42:11)',
+  '    at buildMessage (/app/lib/mailer.js:87:19)',
+  '    at sendContactMail (/app/routes/contact.js:23:5)',
+].join('\n');
+
 function sendErrors(res, errors) {
   res.status(400).json({ message: 'Please fix the highlighted fields.', errors });
 }
@@ -151,7 +161,7 @@ app.use((req, res, next) => {
   res.locals.path = req.path;
   // Client-side bugs (B04, B10) read this; it is not exposed in the accessibility tree.
   res.locals.bugs = enabledIds().join(' ');
-  res.locals.money = (cents) => `$${(cents / 100).toFixed(2)}`;
+  res.locals.money = (cents) => `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toFixed(2)}`;
   // B06: product images without alt text.
   res.locals.imgAlt = (p) => (on('B06') ? null : p.name);
   next();
@@ -201,8 +211,9 @@ app.get('/checkout', (req, res) => {
   res.render('checkout', { title: 'Checkout', cart: cartView(), lowContrast: on('B08') });
 });
 
-app.get('/signup', (req, res) => res.render('signup', { title: 'Sign up' }));
-app.get('/login', (req, res) => res.render('login', { title: 'Log in' }));
+// B12: the name field also loses its maxlength, so a long name reaches the server.
+app.get('/signup', (req, res) => res.render('signup', { title: 'Sign up', nameMax: !on('B12') }));
+app.get('/login', (req, res) => res.render('login', { title: 'Log in', demo: DEMO_USER }));
 app.get('/contact', (req, res) => res.render('contact', { title: 'Contact', noLabels: on('B07') }));
 app.get('/about', (req, res) => res.render('about', { title: 'About' }));
 
@@ -257,28 +268,44 @@ app.post('/api/cart', (req, res) => {
   const qty = Number(body.qty);
   const errors = {};
   if (!product) errors.productId = 'Unknown product.';
-  if (!Number.isInteger(qty) || qty < 1 || qty > 99)
+  // B14: zero and negative quantities pass (only the upper bound is checked).
+  const min = on('B14') ? -99 : 1;
+  if (!Number.isInteger(qty) || qty < min || qty > 99)
     errors.qty = 'Quantity must be a whole number from 1 to 99.';
   if (Object.keys(errors).length) return sendErrors(res, errors);
-  const line = cart.find((l) => l.productId === product.id);
+  const line = qty > 0 && cart.find((l) => l.productId === product.id && l.qty > 0);
   if (line) line.qty = Math.min(99, line.qty + qty);
-  else cart.push({ productId: product.id, qty });
-  res.status(201).json({ message: `Added ${qty} × ${product.name} to your cart.`, ...cartView() });
+  else cart.push({ productId: product.id, qty }); // B14: a negative quantity gets its own line
+  const view = cartView();
+  res.status(201).json({
+    message:
+      `Added ${qty} × ${product.name} (${res.locals.money(product.price * qty)}). ` +
+      `Cart total: ${res.locals.money(view.total)}.`,
+    ...view,
+  });
 });
 
 app.post('/api/signup', (req, res) => {
   const body = req.body ?? {};
   const errors = validate(
     {
-      name: required('Name', 100),
+      // B12: no length limit on the name (the crash comes below).
+      name: required('Name', on('B12') ? Infinity : 100),
       email,
+      // B11: an empty password slips through; only non-empty ones are checked.
       password: (v) =>
-        typeof v === 'string' && v.length >= 8 ? null : 'Password must be at least 8 characters.',
+        (on('B11') && v === '') || (typeof v === 'string' && v.length >= 8)
+          ? null
+          : 'Password must be at least 8 characters.',
       confirm: (v, b) => (v === b.password ? null : 'Passwords do not match.'),
     },
     body,
   );
   if (Object.keys(errors).length) return sendErrors(res, errors);
+  // B12: names over 255 characters overflow the (pretend) database column.
+  if (on('B12') && text(body.name).length > 255) {
+    throw new Error('value too long for column "name" (max 255)');
+  }
   const key = text(body.email).toLowerCase();
   if (users.has(key)) {
     return res.status(409).json({
@@ -308,6 +335,11 @@ app.post('/api/contact', (req, res) => {
     body,
   );
   if (Object.keys(errors).length) return sendErrors(res, errors);
+  // B13: the mailer chokes on emoji and the raw stack trace is sent to the page. The stack is a
+  // fixed string, so no real file path ever reaches a report.
+  if (on('B13') && /\p{Extended_Pictographic}/u.test(text(body.message))) {
+    return res.status(500).json({ message: B13_STACK });
+  }
   res.json({ message: `Thanks, ${text(body.name)}. We will reply within two working days.` });
 });
 

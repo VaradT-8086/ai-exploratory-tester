@@ -212,7 +212,36 @@ describe('bug-zoo with BUGS=none is genuinely clean', () => {
       ).toBe(400);
     });
 
-    it.each([-1, 0, 1.5, 'abc'])('add to cart rejects quantity %s', async (qty) => {
+    it('starts with one item in the cart and a demo account that can log in', async () => {
+      const cart = (await (await fetch(`${zoo.url}/api/cart`)).json()) as {
+        items: { name: string; qty: number }[];
+        total: number;
+      };
+      expect(cart.items).toEqual([expect.objectContaining({ name: 'Canvas Backpack', qty: 1 })]);
+      expect(cart.total).toBe(4900);
+      const login = await fetch(`${zoo.url}/login`).then((r) => r.text());
+      expect(login).toContain('Demo account: <strong>demo@bugzoo.test</strong>');
+      const res = await post('/api/login', {
+        email: 'demo@bugzoo.test',
+        password: 'bugzoo-demo-1',
+      });
+      expect(res.status).toBe(200);
+    });
+
+    it('signup keeps the 100-character limit on the name field', async () => {
+      const html = await fetch(`${zoo.url}/signup`).then((r) => r.text());
+      expect(html).toMatch(/<input id="name"[^>]*maxlength="100"/);
+    });
+
+    it('add to cart reports the line amount and the cart total', async () => {
+      const res = await post('/api/cart', { productId: 3, qty: 2 });
+      expect(res.status).toBe(201);
+      expect(((await res.json()) as { message: string }).message).toMatch(
+        /^Added 2 × Wool Beanie \(\$44\.00\)\. Cart total: \$\d+\.\d\d\.$/,
+      );
+    });
+
+    it.each([-1, 0, 1.5, 'abc', 100])('add to cart rejects quantity %s', async (qty) => {
       expect((await post('/api/cart', { productId: 1, qty })).status).toBe(400);
     });
 
@@ -363,6 +392,93 @@ describe('bug-zoo with BUGS=all shows every page bug (B01–B10)', () => {
       await v.close();
     }
     expect(await stats()).toBe(1);
+  });
+});
+
+describe('bug-zoo with BUGS=all has the form bugs (B11–B14)', () => {
+  let zoo: Zoo;
+  beforeAll(async () => {
+    zoo = await startZoo({ BUGS: 'all', ZOO_SEARCH_DELAY_MS: '800' });
+  });
+  afterAll(() => zoo?.stop());
+  const post = (path: string, body: unknown) =>
+    fetch(zoo.url + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const user = (email: string) => ({
+    name: 'Ada',
+    email,
+    password: 'correct horse',
+    confirm: 'correct horse',
+  });
+
+  it('B11: signup accepts an empty password and says Welcome', async () => {
+    const res = await post('/api/signup', {
+      ...user('b11@example.test'),
+      password: '',
+      confirm: '',
+    });
+    expect(res.status).toBe(201);
+    expect(((await res.json()) as { message: string }).message).toMatch(/^Welcome, Ada!/);
+    // A short non-empty password is still rejected.
+    const short = await post('/api/signup', {
+      ...user('b11b@example.test'),
+      password: 'abc',
+      confirm: 'abc',
+    });
+    expect(short.status).toBe(400);
+  });
+
+  it('B12: a name over 255 characters gives a 500, and the field has no maxlength', async () => {
+    const html = await fetch(`${zoo.url}/signup`).then((r) => r.text());
+    expect(html).not.toMatch(/<input id="name"[^>]*maxlength/);
+    const long = await post('/api/signup', { ...user('b12@example.test'), name: 'x'.repeat(300) });
+    expect(long.status).toBe(500);
+    const medium = await post('/api/signup', {
+      ...user('b12b@example.test'),
+      name: 'x'.repeat(200),
+    });
+    expect(medium.status).toBe(201);
+  });
+
+  it('B13: an emoji in the contact message shows a raw stack trace on the page', async () => {
+    const res = await post('/api/contact', {
+      name: 'Ada',
+      email: 'ada@example.test',
+      message: 'Love it 🎉',
+    });
+    expect(res.status).toBe(500);
+    const { message } = (await res.json()) as { message: string };
+    expect(message).toMatch(/^RangeError: .*\n\s+at encodeLatin1 \(\/app\/lib\/mailer\.js/);
+    expect(message).not.toContain('/home/');
+    const plain = await post('/api/contact', { name: 'Ada', email: 'a@b.test', message: 'Hi' });
+    expect(plain.status).toBe(200);
+
+    // The form shows the server's message, so the stack trace is visible to the user.
+    const v = await visit(zoo.url, '/contact');
+    await v.page.locator('#name').fill('Ada');
+    await v.page.locator('#email').fill('ada@example.test');
+    await v.page.locator('#message').fill('Great service 🙂');
+    await v.page.getByRole('button', { name: 'Send message' }).click();
+    await expect.poll(() => v.page.locator('.form-status').textContent()).toContain('RangeError');
+    await v.close();
+  });
+
+  it.each([-1, 0])('B14: add to cart accepts quantity %s', async (qty) => {
+    const res = await post('/api/cart', { productId: 1, qty });
+    expect(res.status).toBe(201);
+    const { message } = (await res.json()) as { message: string };
+    expect(message).toContain(`Added ${qty} × Canvas Backpack`);
+  });
+
+  it('B14: a negative quantity gets its own line with a negative amount', async () => {
+    const res = await post('/api/cart', { productId: 2, qty: -1 });
+    const body = (await res.json()) as { message: string; items: { lineTotal: number }[] };
+    expect(body.message).toContain('Added -1 × Steel Water Bottle (-$19.00).');
+    expect(body.items.some((i) => i.lineTotal < 0)).toBe(true);
+    expect((await post('/api/cart', { productId: 1, qty: 100 })).status).toBe(400);
   });
 });
 

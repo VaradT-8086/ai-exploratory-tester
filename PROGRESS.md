@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M4
-Current task: 3.0
+Current task: 3.1
 Last updated: 2026-12-09
 
 ## Task status
@@ -31,7 +31,7 @@ Last updated: 2026-12-09
 - [x] 2.12 Orchestrator v1
 - [x] CHECKPOINT M3 (approved 2026-12-09)
 ### Phase 3 — AI layer
-- [ ] 3.0 bug-zoo form bugs
+- [x] 3.0 bug-zoo form bugs
 - [ ] 3.1 LLM providers
 - [ ] 3.2 Cache
 - [ ] 3.3 Form detection
@@ -226,6 +226,15 @@ Issues in results.json: 10
 - 2026-12-08 — Task 2.12 — Ctrl-C (human decision at M3 planning: exit 130). First SIGINT: the run aborts an `AbortSignal` passed as `crawl(…, { signal })`, the crawler finishes the current page and stops as `interrupted`, the link check is skipped, and results.json, index.html and the summary are still written, then exit **130**. A second SIGINT calls `process.exit(130)` right away. The crawler launches Chromium with `handleSIGINT: false`, because Playwright's own handler would kill the browser first. `run(cfg, log, deps)` takes `signals` and `exit` for tests, and the handler is removed in `finally`.
 - 2026-12-08 — Task 2.12 — Exit codes: `failOnExitCode(issues, failOn)` gives 1 when any issue is at or above `failOn` (`none` gives 0); config errors are thrown as before (2) and anything else is fatal (3). Output: the site map tree and then the summary line `N pages · M issues (a critical, b major, c minor) · report/index.html` go to stdout. stderr gets `stop: <reason> · Ts (crawl, links, report) · results: …` and `fail-on <sev>: n issues at or above → exit k`. index.html is built by `buildReport` from the results.json just written (the same code path as `explorer report`). With forms enabled, the run logs that probing isn't built yet and continues as `--no-forms`. `checks.zoo.test.ts` now expects exit 1 for BUGS=all and 0 for BUGS=none. The new `test/integration/run.zoo.test.ts` spawns the CLI (`node --import tsx`) on bug-zoo: exit 1 with `--fail-on major --max-pages 6`, and SIGINT after the 3rd page gives exit 130, `stopReason: interrupted` and index.html.
 - 2026-12-09 — CHECKPOINT M3 follow-up (human request) — Evidence screenshots are taken in the first-load state: the crawler's last interaction left menus open (every bug-zoo screenshot showed the "More" dropdown). `finishEvidence` now saves the trace first (unchanged: the visit as it happened, without the reload), then `goto(record.url)` (load, 15 s cap) plus up to 2 s of network idle, then the full-page screenshot. A page whose renderer crashed (`page.on('crash')`, tracked per page in `checks/index.ts`) or that is closed is not reloaded; if the reload fails, there is no screenshot but the trace is kept. The new test crawls `test/fixtures/checks-site/menu.html` (its "More" button opens a red box) and reads the pixel under the box from the saved PNG: it was red before the fix and is white now. Cost: +14 s on the bug-zoo run (42.3 → 56.5 s).
+- 2026-12-09 — M4 planning (human decisions) — `smartJudgeModel` becomes `gemini-3.8-flash`: section 3.2's `gemini-3.5-flash` is not in Google's model list (checked 2026-12-09). It's confirmed with `models.get` in the 3.1 smoke script, falling back to `gemini-3.6-flash` if it's missing or not on the free tier. The answer key (bugs.json, expectedNoise) and the v1 prompts are frozen before any real LLM run; a later change is never silent and is listed in the checkpoint report with its reason and the score before and after. Free-tier limits (from the human's AI Studio page): `gemini-3.1-flash-lite` 15 RPM / 250K TPM / 500 RPD; `gemini-3.8-flash` 5 RPM / 250K TPM / 20 RPD, so `--smart` can't complete a full bug-zoo run on the free tier (README note later). `llm.maxRpm` defaults to 12 for gemini.
+- 2026-12-09 — Task 3.0 — Form bugs in `bug-zoo/server.js`:
+  - **B11**: `/api/signup` accepts `password: ''`; a non-empty password still needs ≥ 8 characters.
+  - **B12**: the name length check is skipped, and a name over 255 characters throws, giving a 500. `signup.ejs` also drops the name's `maxlength="100"` when B12 is on, because Playwright typing respects `maxlength` and a 300-character name would otherwise be cut to 100.
+  - **B13**: a `/api/contact` message with `\p{Extended_Pictographic}` returns 500 with a **fixed synthetic stack trace** (`at encodeLatin1 (/app/lib/mailer.js:42:11)`…) as `message`, which the form status shows. The fixed text means no real path can reach a report.
+  - **B14**: lives in `/api/cart` (server-side), not `public/app.js` as M-12 says. Quantities down to -99 pass and a non-positive quantity gets its own cart line. The add-to-cart message is now `Added <qty> × <name> (<line amount>). Cart total: <total>.` in both branches, so the negative line amount is visible. It's matched on the product page's add-to-cart form (`urlPattern: "/products/"`, the only quantity field in the app).
+  - Money is formatted `-$49.00` (sign first) on the server and in `app.js`.
+- 2026-12-09 — Task 3.0 — Answer key: B11 and B12 both match `form-unexpected` on `/signup`, so one signup issue would have counted as both. They now also need the judge category from the issue title: B11 `messageIncludes: "→ accepted-invalid"`, B12 `"→ crash"`. B14's description was corrected (with the seeded cart line the total drops but isn't always negative). `expectedNoise` stays `[]`.
+- 2026-12-09 — Task 3.0 — Clean-run honesty, so `BUGS=none` gives no form false positives: the cart starts with one Canvas Backpack, so a realistic checkout succeeds on a fresh server; a demo user (`demo@bugzoo.test` / `bugzoo-demo-1`, shown on `/login`) can log in. The Phase 2 gates still pass on the full suite (`checks.zoo` 10/10 with 0 FP, BUGS=none ≤ 2, `crawl.zoo` routes).
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

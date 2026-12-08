@@ -28,7 +28,7 @@ export default tseslint.config(
   },
   {
     // Plain JS config files aren't part of the TS project.
-    files: ['**/*.js'],
+    files: ['**/*.{js,mjs,cjs}'],
     ...tseslint.configs.disableTypeChecked,
   },
 );

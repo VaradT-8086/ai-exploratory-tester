@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M0
-Current task: 1.4
+Current task: 1.5
 Last updated: 2026-12-08
 
 ## Task status
@@ -9,7 +9,7 @@ Last updated: 2026-12-08
 - [x] 1.1 Repo scaffold
 - [x] 1.2 Logger, hash, budget
 - [x] 1.3 Core types + URL utilities
-- [ ] 1.4 Config
+- [x] 1.4 Config
 - [ ] 1.5 CLI skeleton
 - [ ] 1.6 bug-zoo (B01–B10)
 - [ ] 1.7 CI lint + tests
@@ -60,6 +60,7 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 1.1 verify: `npm run typecheck && npm run lint && npm test` → exit 0 (1 test file, 1 test passed). Chromium 159.0.8154.6 installed and launches headless.
 - 2026-12-08 — Task 1.2 verify: lint + typecheck + `npm test` → exit 0, 24 tests in 4 files (hash 8, budget 7, logger 6, errors 3). Placeholder test removed.
 - 2026-12-08 — Task 1.3 verify: `npm test` → exit 0, 82 tests in 5 files; `url.test.ts` has 58 (normalise 26, pathOf 2, inScope 17, patternOf 13).
+- 2026-12-08 — Task 1.4 verify (no task-specific Verify line; used the section 2 gate): lint + typecheck + `npm test` → exit 0, 116 tests in 6 files (`config/load.test.ts` 34). The exit-2 path is checked in 1.5.
 
 ## Decisions & deviations
 <!-- date — what changed — why -->
@@ -72,6 +73,12 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 1.2 — `core/errors.ts` written in 1.2, not 1.3 — `BudgetExceeded` belongs with the budget and Task 1.4 needs `ConfigError`. `StopReason` is a local union in `budget.ts` until `types.ts` exists in 1.3.
 - 2026-12-08 — Task 1.3 — `StopReason` is now `Exclude<RunResult['stopReason'], 'done'>`. `inScope(url, scope)` takes a `ScopeRules` object (`allowedDomains` plus the precompiled `includeRe`/`excludeRe`), so `ResolvedConfig.scope` can be passed straight in. Include/exclude regexes are tested against path + query (`pathOf`), so `?action=logout` is excluded too. Host matching is exact (no subdomains). `normalise` throws `TypeError` on unparseable input, and the crawler catches it.
 - 2026-12-08 — Task 1.3 — Added `.vitest` to `.gitignore` — Vitest 5 writes `--reporter=json` output to `.vitest/json/` by default.
+- 2026-12-08 — Task 1.4 — Config file loading (M-02 asks for the approach to be recorded): plain dynamic `import(pathToFileURL(file))`, with no tsx `register` API at runtime. A `.ts` config works under `tsx` (`npm run dev`, `explore:zoo`) and Vitest. In the built `dist`, `.js`/`.mjs` always work, and `.ts` works on Node ≥ 22.18 through built-in type stripping, as long as it imports from the package (not `./src/*.js`). `tsx` stays a dev dependency.
+- 2026-12-08 — Task 1.4 — `scope.allowedDomains` defaults to `[]`, not `['localhost']` — M-02 says the URL's host is added only when the list is empty, so a `['localhost']` default would put `http://127.0.0.1:3100` out of scope. The example `explorer.config.ts` still sets `['localhost']` explicitly.
+- 2026-12-08 — Task 1.4 — `llm.model` and `llm.smartJudgeModel` are optional in the schema. The loader fills them per provider (gemini: `gemini-3.1-flash-lite` / `gemini-3.5-flash`; openai: `gpt-6.1-terra` for both), so `--provider openai` alone doesn't send a Gemini model ID to OpenAI. When `--provider` differs from the file's provider and `--model` isn't given, the file's model IDs are dropped. The OpenAI smart-judge default isn't in WORKFLOW; I used the OpenAI default model.
+- 2026-12-08 — Task 1.4 — Config sections are strict objects, so unknown keys (typos such as `maxDepht`) are rejected with `scope: Unrecognized key: "maxDepht"`. zod 4 phrases type errors as `Invalid input: expected number, received string` (WORKFLOW's example used the zod 3 wording).
+- 2026-12-08 — Task 1.4 — `ResolvedConfig` derived fields: `scope.includeRe`/`excludeRe` (so `inScope(url, cfg.scope)` works directly), `safety.denyRe` (case-insensitive), absolute `report.outDir`, `apiKeyPresent`, `configPath`, plus runtime flags `llm.smart` (`--smart`) and `llm.cache` (false with `--no-cache`), which aren't config-file keys. `summariseConfig(cfg, cwd)` writes paths relative to cwd, so no home directory leaks into a published report, and shows the key only as `[redacted]`/`missing`.
+- 2026-12-08 — Task 1.4 — `src/index.ts` (`defineConfig` + type exports) and the root `explorer.config.ts` (section 7 example) were created here, since the config file needs them. ESLint's JS override now also covers `.mjs`/`.cjs` (the config test fixtures).
 - 2026-12-08 — Task 1.1 — Every dependency is pinned exactly in package.json (`--save-exact`), not just `@playwright/mcp` — this makes builds reproducible beyond what the lockfile alone gives.
 
 ## Blockers

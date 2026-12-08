@@ -1,7 +1,7 @@
 # PROGRESS
 
-Current milestone: M2
-Current task: CHECKPOINT M2 — waiting for human approval before M3 (2.11)
+Current milestone: M3
+Current task: 2.11
 Last updated: 2026-12-08
 
 ## Task status
@@ -26,7 +26,7 @@ Last updated: 2026-12-08
 - [x] 2.8 Evidence
 - [x] 2.9 Store, grouping, severity
 - [x] 2.10 Score script
-- [x] CHECKPOINT M2 (awaiting approval)
+- [x] CHECKPOINT M2 (approved 2026-12-08)
 - [ ] 2.11 HTML report
 - [ ] 2.12 Orchestrator v1
 - [ ] CHECKPOINT M3

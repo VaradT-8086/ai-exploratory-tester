@@ -6,6 +6,8 @@ import { chromium, type Browser } from 'playwright';
 import { attach } from '../../src/checks/attach.js';
 import { createPageChecks } from '../../src/checks/index.js';
 import { createLogger } from '../../src/core/logger.js';
+import { Budget } from '../../src/core/budget.js';
+import { crawl } from '../../src/crawler/crawler.js';
 import type { PageRecord } from '../../src/core/types.js';
 import { setCurrentAction } from '../../src/core/action.js';
 import { startSite, type Site } from '../helpers/site.js';
@@ -152,5 +154,60 @@ describe('createPageChecks (real Chromium, real axe)', () => {
       ['p1', 'broken-link', 'http://127.0.0.1:9/nothing-listens-here'],
     ]);
     expect(lines).toContain('debug link not checked (other host): https://example.com/external');
+  });
+});
+
+describe('checks wired through the real crawl() hooks', () => {
+  it('runs axe and the other checks under the crawler guard (which closes new pages)', async () => {
+    const outDir = await mkdtemp(path.join(tmpdir(), 'explorer-crawl-checks-'));
+    const log = createLogger({ write: () => undefined });
+    const cfg = {
+      baseURL: `${site.url}/`,
+      scope: {
+        allowedDomains: ['localhost'],
+        includeRe: [/^\//],
+        excludeRe: [],
+        maxDepth: 1,
+        maxPages: 5,
+        maxPerPattern: 5,
+      },
+      safety: { denyRe: [/delete/i], iHavePermission: false },
+      auth: {},
+      checks: { slowPageMs: 3000, axeTags: ['wcag2a', 'wcag2aa', 'wcag21aa'], ignoreConsole: [] },
+      report: { outDir },
+    };
+    const checks = createPageChecks(cfg, log);
+    const found = new Map<string, string[]>();
+    const result = await crawl(
+      cfg,
+      {
+        beforePage: (page, context) => checks.before(page, context),
+        afterLoad: (page, record) => checks.afterLoad(page, record),
+        onPage: async (page, record) => {
+          const f = await checks.after(page, record);
+          found.set(
+            new URL(record.url).pathname,
+            f
+              .map((x) => {
+                const tag = x.evidence.ruleId ?? x.evidence.phase;
+                return `${x.type}:${typeof tag === 'string' ? tag : ''}`;
+              })
+              .sort(),
+          );
+        },
+      },
+      new Budget({ maxPages: 5, maxRunMs: 60_000, maxLlmCalls: 0 }),
+      log,
+    );
+    expect(result.failures).toEqual([]);
+    // The 500 on load, and the 503 from the crawler's click on "Load more".
+    expect(found.get('/')).toEqual([
+      'a11y:image-alt',
+      'api-failure:',
+      'api-failure:',
+      'console-error:',
+      'page-exception:',
+    ]);
+    expect(found.get('/clean')).toBeUndefined(); // not linked from /
   });
 });

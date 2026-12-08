@@ -162,7 +162,7 @@ export async function main(argv: string[], overrides: Partial<CliDeps> = {}): Pr
       }
 
       log.debug(`resolved config:\n${configText(cfg, deps.cwd)}`);
-      const pipeline = deps.run ?? ((c, l) => run(c, l, { stdout: deps.stdout }));
+      const pipeline = deps.run ?? ((c, l) => run(c, l, { stdout: deps.stdout, cwd: deps.cwd }));
       exitCode = await pipeline(cfg, log);
     });
 

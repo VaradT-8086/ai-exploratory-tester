@@ -317,7 +317,7 @@ describe('fromAxe', () => {
     expect(f[1]).toMatchObject({
       type: 'a11y',
       title: 'a11y label: help label',
-      message: 'help label (5 elements).',
+      message: 'help label (elements affected: 5).',
       evidence: { nodes: 5, targets: ['#label-0', '#label-1', '#label-2'] },
     });
   });

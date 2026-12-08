@@ -18,9 +18,17 @@ function selector(target: unknown[]): string {
   return target.map((t) => (Array.isArray(t) ? t.join(' ') : String(t))).join(' ');
 }
 
-/** Run axe once on the page with the given tags; returns the violations. */
+/**
+ * Run axe once on the page with the given tags; returns the violations. Legacy mode runs
+ * `axe.run()` inside the page: the default mode opens a helper page in the same context for
+ * `finishRun`, and the crawler's guard closes every new page at once (popups and new tabs).
+ * The cost is that cross-origin iframes aren't analysed.
+ */
 export async function runAxe(page: Page, tags: readonly string[]): Promise<AxeViolation[]> {
-  const results = await new AxeBuilder({ page }).withTags([...tags]).analyze();
+  const results = await new AxeBuilder({ page })
+    .withTags([...tags])
+    .setLegacyMode()
+    .analyze();
   return results.violations;
 }
 
@@ -34,7 +42,8 @@ export function fromAxe(violations: readonly AxeViolation[]): Finding[] {
     .map((v) => ({
       type: 'a11y' as const,
       title: `a11y ${v.id}: ${v.help}`,
-      message: `${v.help} (${v.nodes.length} element${v.nodes.length === 1 ? '' : 's'}).`,
+      // No plural in the message: "1 element" vs "4 elements" would split the group (CHK-7).
+      message: `${v.help} (elements affected: ${v.nodes.length}).`,
       evidence: {
         ruleId: v.id,
         impact: v.impact ?? 'unknown',

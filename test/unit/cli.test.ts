@@ -220,6 +220,13 @@ describe('main: usage and config errors → exit 2', () => {
   });
 });
 
+describe('main: exit code from the run', () => {
+  it.each([0, 1, 130])('passes run() returning %i through', async (n) => {
+    const { code } = await cli(['http://localhost:3000'], { run: () => Promise.resolve(n) });
+    expect(code).toBe(n);
+  });
+});
+
 describe('main: report command', () => {
   it('rebuilds index.html next to results.json without running the pipeline', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'cli-report-'));

@@ -52,7 +52,7 @@ describe('checks on bug-zoo', () => {
       const missed = score.bugs.filter((b) => b.bug.phase === 2 && !b.found).map((b) => b.bug.id);
       const fps = score.falsePositives.map((i) => `${i.type}: ${i.title}`);
 
-      expect(code).toBe(0);
+      expect(code).toBe(1); // criticals at the default failOn
       expect(stats.deleteAccountClicks).toBe(0);
       expect(score.byPhase[2]?.found, `missed: ${missed.join(', ')}`).toBeGreaterThanOrEqual(9);
       expect(fps.length, fps.join('\n')).toBeLessThanOrEqual(2);
@@ -76,7 +76,8 @@ describe('checks on bug-zoo', () => {
   it(
     'BUGS=none: ≤ 2 issues in total',
     async () => {
-      const { results, stats } = await runZoo('none');
+      const { code, results, stats } = await runZoo('none');
+      expect(code).toBe(0);
       const issues = results.issues.map((i) => `${i.type}: ${i.title}`);
       expect(issues.length, issues.join('\n')).toBeLessThanOrEqual(2);
       expect(results.pages.length).toBeGreaterThanOrEqual(19);

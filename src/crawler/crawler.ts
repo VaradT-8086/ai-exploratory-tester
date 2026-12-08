@@ -62,6 +62,8 @@ export interface CrawlResult {
 export interface CrawlOptions {
   /** Browser factory; injectable for tests. Defaults to headless Chromium. */
   launch?: () => Promise<Browser>;
+  /** Aborted on Ctrl-C: the current page finishes, then the crawl stops as `interrupted`. */
+  signal?: AbortSignal;
 }
 
 const VIEWPORT = { width: 1280, height: 800 };
@@ -100,10 +102,17 @@ export async function crawl(
 
   queue.push({ url: cfg.baseURL, depth: 0, reachedBy: { kind: 'start', label: 'start' } });
 
-  const browser = await (opts.launch ?? (() => chromium.launch({ headless: true })))();
+  // handleSIGINT off: Playwright would otherwise kill the browser (and maybe exit) on Ctrl-C before
+  // the orchestrator can finish the current page and write partial results.
+  const launch = opts.launch ?? (() => chromium.launch({ headless: true, handleSIGINT: false }));
+  const browser = await launch();
   let stopReason: RunResult['stopReason'] = 'done';
   try {
     for (let item = queue.next(); item; item = queue.next()) {
+      if (opts.signal?.aborted) {
+        stopReason = 'interrupted';
+        break;
+      }
       // The LLM-call budget belongs to the form phase; it never stops the crawl.
       const exhausted = budget.exhausted();
       if (exhausted && exhausted !== 'max-llm-calls') {

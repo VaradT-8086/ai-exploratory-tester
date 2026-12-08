@@ -1,7 +1,7 @@
 import type { RunResult } from './types.js';
 
-/** Why a budget stopped the run: any `RunResult['stopReason']` except `'done'`. */
-export type StopReason = Exclude<RunResult['stopReason'], 'done'>;
+/** Why a budget stopped the run: any `RunResult['stopReason']` except `'done'` and `'interrupted'`. */
+export type StopReason = Exclude<RunResult['stopReason'], 'done' | 'interrupted'>;
 
 export interface BudgetLimits {
   maxPages: number;

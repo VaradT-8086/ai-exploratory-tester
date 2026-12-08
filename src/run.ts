@@ -2,20 +2,44 @@ import path from 'node:path';
 import { cleanAssets } from './checks/evidence.js';
 import { createPageChecks, failureFinding } from './checks/index.js';
 import { summariseConfig, type ResolvedConfig } from './config/load.js';
+import type { FAIL_ON } from './config/schema.js';
 import { Budget } from './core/budget.js';
 import type { Logger } from './core/logger.js';
-import type { PageRecord, RunResult } from './core/types.js';
+import type { Issue, PageRecord, RunResult } from './core/types.js';
 import { pathOf } from './core/url.js';
 import { crawl as realCrawl } from './crawler/crawler.js';
+import { buildReport } from './report/build.js';
 import { pageTree, type TreeNode } from './report/tree.js';
+import { SEVERITY_RANK } from './store/severity.js';
 import { RunStore, writeResults } from './store/store.js';
 
+type FailOn = (typeof FAIL_ON)[number];
+
 export interface RunDeps {
-  /** Where the site map goes; stdout by default, so it can be diffed between runs. */
+  /** Where the site map and the summary line go; stdout by default. */
   stdout: (s: string) => void;
   crawl: typeof realCrawl;
   /** Working directory: the repo-root guard for the assets cleanup and relative paths. */
   cwd: string;
+  /** Source of SIGINT; `process` by default. */
+  signals: Pick<NodeJS.EventEmitter, 'on' | 'off'>;
+  /** Immediate exit on a second Ctrl-C; `process.exit` by default. */
+  exit: (code: number) => void;
+}
+
+/** Exit code of a run stopped by Ctrl-C (the shell convention, 128 + SIGINT). */
+export const INTERRUPTED_EXIT = 130;
+
+/** CI-2: 1 if any issue is at or above `failOn`, else 0 (always 0 for `none`). */
+export function failOnExitCode(issues: readonly Pick<Issue, 'severity'>[], failOn: FailOn): 0 | 1 {
+  if (failOn === 'none') return 0;
+  const limit = SEVERITY_RANK[failOn];
+  return issues.some((i) => SEVERITY_RANK[i.severity] <= limit) ? 1 : 0;
+}
+
+/** The last line of a run: `50 pages · 14 issues (3 critical, 6 major, 5 minor) · report/index.html`. */
+export function summaryLine(pages: number, issues: RunResult['issues'], html: string): string {
+  return `${pages} page${pages === 1 ? '' : 's'} · ${issues.length} issue${issues.length === 1 ? '' : 's'}${severityCounts(issues)} · ${html}`;
 }
 
 /**
@@ -53,10 +77,11 @@ export function severityCounts(issues: RunResult['issues']): string {
 }
 
 /**
- * Orchestrator (Task 2.5, checks and store added in M2): crawl within the budgets with the page
- * checks attached through the crawl hooks, check uncrawled and off-scope links, group the issues
- * and write `results.json`. The HTML report, the exit code by `failOn` and the final summary
- * format come in Task 2.12. Returns the process exit code.
+ * Orchestrator v1 (M-04): crawl within the budgets with the page checks attached through the
+ * crawl hooks → check uncrawled and off-scope links → `results.json` → `index.html` (built from
+ * that file) → site map and summary on stdout. Returns the exit code: 0/1 by `failOn`, or 130
+ * after Ctrl-C (partial results are still written). Config errors and fatal errors are thrown
+ * for the CLI to map to 2 and 3.
  */
 export async function run(
   cfg: ResolvedConfig,
@@ -66,17 +91,50 @@ export async function run(
   const stdout = deps.stdout ?? ((s: string) => void process.stdout.write(s));
   const crawl = deps.crawl ?? realCrawl;
   const cwd = deps.cwd ?? process.cwd();
+  const signals = deps.signals ?? process;
+  const exit = deps.exit ?? ((code: number) => process.exit(code));
+
+  // First Ctrl-C: finish the current page, skip the rest, still write the results and report.
+  // Second Ctrl-C: quit now (Playwright's exit hook kills the browser).
+  const interrupt = new AbortController();
+  const onSigint = (): void => {
+    if (!interrupt.signal.aborted) {
+      log.warn(
+        'interrupted: finishing the current page, then writing partial results ' +
+          '(Ctrl-C again to quit now)',
+      );
+      interrupt.abort();
+    } else {
+      log.warn('interrupted twice: quitting without results');
+      exit(INTERRUPTED_EXIT);
+    }
+  };
+  signals.on('SIGINT', onSigint);
+  try {
+    return await pipeline(cfg, log, { stdout, crawl, cwd }, interrupt.signal);
+  } finally {
+    signals.off('SIGINT', onSigint);
+  }
+}
+
+async function pipeline(
+  cfg: ResolvedConfig,
+  log: Logger,
+  { stdout, crawl, cwd }: Pick<RunDeps, 'stdout' | 'crawl' | 'cwd'>,
+  signal: AbortSignal,
+): Promise<number> {
+  // 1. init
   const startedAt = new Date().toISOString();
   const budget = new Budget({
     maxPages: cfg.scope.maxPages,
     maxRunMs: cfg.scope.maxRunMinutes * 60_000,
     maxLlmCalls: cfg.llm.maxLlmCalls,
   });
-
   // Old screenshots and traces must not leak into this run's report (guarded: see cleanAssets).
   const removed = await cleanAssets(cfg.report.outDir, { cwd });
   if (removed) log.debug(`removed ${removed} old evidence files`);
 
+  // 2. crawl, with the checks attached through the hooks
   log.info(
     `exploring ${cfg.baseURL} (depth ≤ ${cfg.scope.maxDepth}, ≤ ${cfg.scope.maxPages} pages, ` +
       `≤ ${cfg.scope.maxPerPattern} per pattern)`,
@@ -95,8 +153,8 @@ export async function run(
     },
     budget,
     log,
+    { signal },
   );
-
   for (const p of result.pages) store.addPage(p);
   // NF-5: a page that failed is an issue, not a crash.
   for (const f of result.failures) {
@@ -104,27 +162,53 @@ export async function run(
     store.addIssues(f.pageId, [failureFinding('crawl', f.url, f.message)]);
   }
   const t1 = performance.now();
-  for (const { pageId, finding } of await checks.checkLinks(result.skipped, result.pages)) {
-    store.addIssues(pageId, [finding]);
-  }
-  const linkSecs = ((performance.now() - t1) / 1000).toFixed(1);
 
+  // 3. links that were found but not crawled (skipped after Ctrl-C)
+  if (signal.aborted) log.info('interrupted: skipping the link check');
+  else {
+    for (const { pageId, finding } of await checks.checkLinks(result.skipped, result.pages)) {
+      store.addIssues(pageId, [finding]);
+    }
+  }
+  const t2 = performance.now();
+
+  // 4. forms and flows: Phase 3
+  if (cfg.forms.enabled) log.info('form probing and test generation are not built yet (Phase 3)');
+
+  // 5. persist
   const res = store.toResult({
     startedAt,
     finishedAt: new Date().toISOString(),
     baseURL: cfg.baseURL,
     configSummary: summariseConfig(cfg, cwd),
-    stopReason: result.stopReason,
+    stopReason: signal.aborted ? 'interrupted' : result.stopReason,
   });
-  const file = await writeResults(res, cfg.report.outDir);
-  const secs = ((performance.now() - t0) / 1000).toFixed(1);
+  const resultsFile = await writeResults(res, cfg.report.outDir);
 
+  // 6. report, from the file just written (the same path as `explorer report`)
+  const html = await buildReport(resultsFile, cfg.report.outDir, { cwd });
+  const t3 = performance.now();
+
+  // 7. summary and exit code
+  const secs = (a: number, b: number): string => ((b - a) / 1000).toFixed(1);
   stdout(renderSiteMap(res.pages));
-  const rel = displayPath(file, cwd);
-  log.info(`links checked in ${linkSecs}s · results: ${rel}`);
   log.info(
-    `${res.pages.length} pages · ${res.issues.length} issues${severityCounts(res.issues)} · ` +
-      `stop: ${res.stopReason} · ${secs}s`,
+    `stop: ${res.stopReason} · ${secs(t0, t3)}s (crawl ${secs(t0, t1)}s, links ${secs(t1, t2)}s, ` +
+      `report ${secs(t2, t3)}s) · results: ${displayPath(resultsFile, cwd)}`,
   );
-  return 0;
+  let code: number;
+  if (signal.aborted) {
+    code = INTERRUPTED_EXIT;
+    log.warn(`interrupted: partial results for ${res.pages.length} pages → exit ${code}`);
+  } else {
+    const failOn = cfg.report.failOn;
+    code = failOnExitCode(res.issues, failOn);
+    const n =
+      failOn === 'none'
+        ? 0
+        : res.issues.filter((i) => SEVERITY_RANK[i.severity] <= SEVERITY_RANK[failOn]).length;
+    log.info(`fail-on ${failOn}: ${n} issue${n === 1 ? '' : 's'} at or above → exit ${code}`);
+  }
+  stdout(`${summaryLine(res.pages.length, res.issues, displayPath(html, cwd))}\n`);
+  return code;
 }

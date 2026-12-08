@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M3
-Current task: 2.12
+Current task: CHECKPOINT M3
 Last updated: 2026-12-08
 
 ## Task status
@@ -28,7 +28,7 @@ Last updated: 2026-12-08
 - [x] 2.10 Score script
 - [x] CHECKPOINT M2 (approved 2026-12-08)
 - [x] 2.11 HTML report
-- [ ] 2.12 Orchestrator v1
+- [x] 2.12 Orchestrator v1
 - [ ] CHECKPOINT M3
 ### Phase 3 — AI layer
 - [ ] 3.0 bug-zoo form bugs
@@ -212,6 +212,9 @@ Issues in results.json: 10
 - 2026-12-08 — Task 2.11 — The report is rendered on the server: `template.ts` builds every element and passes all page/LLM text through `esc()` (`& < > " '`). `client.js` (152 lines) only toggles `hidden`/`open`, reads `data-*` attributes and sets `textContent`; a unit test fails if it contains `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval(`, or grows past 250 lines. The inlined `#data` JSON escapes `<`, `>`, `&`, U+2028 and U+2029 as `\u` sequences. Screenshot/trace paths are used only when they match `^assets/[A-Za-z0-9._-]+\.(png|zip)$`, and page URLs are shown as text, never as links.
 - 2026-12-08 — Task 2.11 — Additions beyond M-08: a CSP `<meta>` (`default-src 'none'`, script and style pinned by sha256 hash, `img-src 'self' file:`) as defence in depth; new files `report/tree.ts` (site-map forest, also used by `run.ts` `renderSiteMap`) and `report/style.ts` (the inlined CSS). `buildReport` validates results.json with a loose zod schema (fields the report reads; version must be 1) and throws `ConfigError` (exit 2) for a missing, unparseable or wrong-shape file. Forms and Generated tests are placeholder sections with empty-state text until 3.9/3.13.
 - 2026-12-08 — Task 2.11 — The trace command is `npx playwright show-trace <outDir relative to cwd>/assets/<id>.zip`. When the outDir is outside cwd it is `assets/<id>.zip` with "Run from the report folder", so no absolute path is ever written. `explorer report <results.json>` writes `index.html` next to the results file (no config, browser or crawl). `build` now also copies `src/report/client.js` to `dist/report/` (tsc doesn't emit `.js` sources). `.gitignore` and `.prettierignore` now say `/report`: the unanchored `report` also matched `src/report/`, which would have left the module untracked and unformatted.
+- 2026-12-08 — Task 2.12 — Core type change: `RunResult.stopReason` gains `'interrupted'` (a Ctrl-C run must not claim `done` or `max-time`). This is an additive enum value, so `version` stays 1. `Budget`'s `StopReason` excludes it.
+- 2026-12-08 — Task 2.12 — Ctrl-C (human decision at M3 planning: exit 130). First SIGINT: the run aborts an `AbortSignal` passed as `crawl(…, { signal })`, the crawler finishes the current page and stops as `interrupted`, the link check is skipped, and results.json, index.html and the summary are still written, then exit **130**. A second SIGINT calls `process.exit(130)` right away. The crawler launches Chromium with `handleSIGINT: false`, because Playwright's own handler would kill the browser first. `run(cfg, log, deps)` takes `signals` and `exit` for tests, and the handler is removed in `finally`.
+- 2026-12-08 — Task 2.12 — Exit codes: `failOnExitCode(issues, failOn)` gives 1 when any issue is at or above `failOn` (`none` gives 0); config errors are thrown as before (2) and anything else is fatal (3). Output: the site map tree and then the summary line `N pages · M issues (a critical, b major, c minor) · report/index.html` go to stdout. stderr gets `stop: <reason> · Ts (crawl, links, report) · results: …` and `fail-on <sev>: n issues at or above → exit k`. index.html is built by `buildReport` from the results.json just written (the same code path as `explorer report`). With forms enabled, the run logs that probing isn't built yet and continues as `--no-forms`. `checks.zoo.test.ts` now expects exit 1 for BUGS=all and 0 for BUGS=none. The new `test/integration/run.zoo.test.ts` spawns the CLI (`node --import tsx`) on bug-zoo: exit 1 with `--fail-on major --max-pages 6`, and SIGINT after the 3rd page gives exit 130, `stopReason: interrupted` and index.html.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

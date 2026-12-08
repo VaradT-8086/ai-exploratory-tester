@@ -142,5 +142,5 @@ export interface RunResult {
   forms: FormRecord[];
   flows: Flow[];
   llm: LlmUsage;
-  stopReason: 'done' | 'max-pages' | 'max-time' | 'max-llm-calls';
+  stopReason: 'done' | 'max-pages' | 'max-time' | 'max-llm-calls' | 'interrupted';
 }

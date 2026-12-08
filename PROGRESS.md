@@ -1,13 +1,13 @@
 # PROGRESS
 
 Current milestone: M0
-Current task: 1.2
+Current task: 1.3
 Last updated: 2026-12-08
 
 ## Task status
 ### Phase 1 — Foundation
 - [x] 1.1 Repo scaffold
-- [ ] 1.2 Logger, hash, budget
+- [x] 1.2 Logger, hash, budget
 - [ ] 1.3 Core types + URL utilities
 - [ ] 1.4 Config
 - [ ] 1.5 CLI skeleton
@@ -58,6 +58,7 @@ Last updated: 2026-12-08
 ## Checkpoint results
 <!-- paste score output, timings, costs per checkpoint -->
 - 2026-12-08 — Task 1.1 verify: `npm run typecheck && npm run lint && npm test` → exit 0 (1 test file, 1 test passed). Chromium 159.0.8154.6 installed and launches headless.
+- 2026-12-08 — Task 1.2 verify: lint + typecheck + `npm test` → exit 0, 24 tests in 4 files (hash 8, budget 7, logger 6, errors 3). Placeholder test removed.
 
 ## Decisions & deviations
 <!-- date — what changed — why -->
@@ -67,6 +68,7 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 1.1 — Workspaces are `["bug-zoo"]`, not `[".", "bug-zoo"]` — the root package is always the workspace root, so listing "." isn't valid. `bug-zoo/package.json` is a stub (deps + start script) until Task 1.6.
 - 2026-12-08 — Task 1.1 — `typecheck` is `tsc --noEmit -p tsconfig.check.json` — `tsconfig.json` has `rootDir: src` for the build, so plain `tsc --noEmit` would never type-check `test/` or `scripts/`. `tsconfig.check.json` extends it with `rootDir: "."`. ESLint uses the same file.
 - 2026-12-08 — Task 1.1 — `lint` passes `--ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude` to Prettier — Prettier doesn't read git's local exclude file by default, so locally excluded files were being checked. A missing ignore file is tolerated, so CI is fine.
+- 2026-12-08 — Task 1.2 — `core/errors.ts` written in 1.2, not 1.3 — `BudgetExceeded` belongs with the budget and Task 1.4 needs `ConfigError`. `StopReason` is a local union in `budget.ts` until `types.ts` exists in 1.3.
 - 2026-12-08 — Task 1.1 — Every dependency is pinned exactly in package.json (`--save-exact`), not just `@playwright/mcp` — this makes builds reproducible beyond what the lockfile alone gives.
 
 ## Blockers

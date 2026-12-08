@@ -12,6 +12,7 @@ import {
   pageLinks,
   type ProbeOptions,
 } from './links.js';
+import { finishEvidence, startEvidence } from './evidence.js';
 import { checkApi } from './network.js';
 import { checkTiming, loadMsFrom, readNavTiming, type NavTiming } from './timing.js';
 
@@ -21,6 +22,8 @@ export interface ChecksConfig {
   scope: ScopeRules;
   safety: { denyRe: readonly RegExp[]; iHavePermission: boolean };
   checks: { slowPageMs: number; axeTags: readonly string[]; ignoreConsole: readonly string[] };
+  /** Absolute report dir; evidence goes to `<outDir>/assets`. */
+  report: { outDir: string };
 }
 
 /** What `afterLoad` measured on the first load of a page. */
@@ -69,11 +72,14 @@ interface PageState {
 
 /** The checks as crawl hooks, plus the end-of-run link check. One instance per run. */
 export interface PageChecks {
-  /** Before `goto`: attach the listeners. */
-  before(page: Page, context: BrowserContext): void;
+  /** Before `goto`: attach the listeners and start tracing. */
+  before(page: Page, context: BrowserContext): Promise<void>;
   /** After the first load: navigation timing (updates `record.loadMs`) and axe, once. */
   afterLoad(page: Page, record: PageRecord): Promise<void>;
-  /** After the visit: every per-page finding. Also remembers the page's links. */
+  /**
+   * After the visit: every per-page finding, with screenshot + trace saved when there is at
+   * least one (CHK-6). Also remembers the page's links for `checkLinks`.
+   */
   after(page: Page, record: PageRecord): Promise<Finding[]>;
   /** Probe uncrawled and off-scope links once each; findings keyed by referring page. */
   checkLinks(
@@ -89,8 +95,13 @@ export function createPageChecks(cfg: ChecksConfig, log: Logger): PageChecks {
   const linksByPage = new Map<string, { url: string; links: string[] }>();
 
   return {
-    before(page, context) {
+    async before(page, context) {
       pages.set(page, { events: attach(page), context, facts: { axe: [] }, failures: [] });
+      try {
+        await startEvidence(context);
+      } catch (err) {
+        log.debug(`tracing not started on ${pathOf(page.url())}: ${String(err)}`);
+      }
     },
 
     async afterLoad(page, record) {
@@ -118,7 +129,20 @@ export function createPageChecks(cfg: ChecksConfig, log: Logger): PageChecks {
       } catch (err) {
         log.debug(`could not read links on ${pathOf(record.url)}: ${String(err)}`);
       }
-      return [...runChecks(record, state.events, state.facts, cfg), ...state.failures];
+      const findings = [...runChecks(record, state.events, state.facts, cfg), ...state.failures];
+      try {
+        const paths = await finishEvidence(
+          state.context,
+          page,
+          record,
+          findings.length > 0,
+          cfg.report.outDir,
+        );
+        for (const f of findings) Object.assign(f, paths);
+      } catch (err) {
+        log.warn(`evidence not saved for ${pathOf(record.url)}: ${String(err)}`);
+      }
+      return findings;
     },
 
     async checkLinks(uncrawled, visited, opts) {

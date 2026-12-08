@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M1
-Current task: 2.2
+Current task: 2.3
 Last updated: 2026-12-08
 
 ## Task status
@@ -16,7 +16,7 @@ Last updated: 2026-12-08
 - [x] CHECKPOINT M0 (approved 2026-12-08)
 ### Phase 2 — Deterministic core
 - [x] 2.1 Queue
-- [ ] 2.2 Element discovery
+- [x] 2.2 Element discovery
 - [ ] 2.3 Interaction + SPA
 - [ ] 2.4 Crawl loop
 - [ ] 2.5 CLI wiring + integration test
@@ -73,6 +73,7 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 1.6 verify (`npm run zoo`, port 3000): `curl /about-us` → **404** with `BUGS=all`, **200** with `BUGS=none`. Hand spot-checks (all / none): B02 `/products?page=3` 500 / 200; B05 `GET /search` 4.01 s / 0.003 s; B09 `/press` 404 / 200. Also B03 `/api/reviews/2` 500 / 200, B06 4 of 4 / 0 of 4 product images without alt, B07 0 / 3 contact labels, B08 `btn-faint` on checkout 1 / 0. `test/integration/bug-zoo.test.ts` (real Chromium + axe) proves that with `BUGS=none` all 19 pages return 200 with **0 axe violations of any impact** (wcag2a/aa/21aa), 0 console errors, 0 exceptions and 0 failed requests, including with the More menu open and every SPA tab. Every internal link (hidden menu included) returns 200, and the forms validate (password required, name ≤ 100, emoji fine, quantity ≥ 1). With `BUGS=all`, it shows each of B01–B10 observably. `npm test` → 215 tests in 9 files.
 - 2026-12-08 — Task 1.7 verify: `.github/workflows/ci.yml` parses with PyYAML. A structural check confirms the triggers are push + pull_request, `node-version-file: .nvmrc`, and steps in the order `npm ci` → lint → typecheck → Chromium install → `npm test`. Prettier is clean. The job's steps were run locally in that order on Node v22.23.5: `npm ci` (0 vulnerabilities), lint, typecheck and 215/215 tests all pass. actionlint could not be run: the Docker run on the workflow file was blocked by the session's permission system, so it still needs a manual run (see the checkpoint report). There's no remote, so nothing was pushed.
 - 2026-12-08 — Task 2.1 verify: lint + typecheck + `npm test` → exit 0, 235 tests in 10 files (`crawler/queue.test.ts` 20: dedupe incl. tracking params, trailing slash, fragment and state key; each limit and its skip reason; fixed limit order; FIFO; batch order independent of input order; the pattern cap keeps the same items for any input order). The new boundary lint rule was checked with a throwaway file: a value import of `../checks/*` or `../config/load.js` from `src/crawler` fails lint, and a type-only import of `ResolvedConfig` passes.
+- 2026-12-08 — Task 2.2 verify: lint + typecheck + `npm test` → exit 0, 272 tests in 12 files. `crawler/denylist.test.ts` 27: "Delete account" in any case, Remove/Log out/Logout/Sign out/Pay now/Cancel/Unsubscribe denied; More/Products/Settings/Press/Add to cart/Pay allowed; text, href (`?action=logout`) and formaction (`/api/account/delete`) checked; a submit inside a form is always denied; global regexes don't leak state. `integration/crawler-fixtures.test.ts` 10 (real Chromium on a local fixture page): only visible in-scope links are returned (off-site, mailto, javascript:, `display:none` and `/admin` excluded); a hidden `role=menuitem` link appears with kind `menu` once its menu is shown; controls come back in label order without the disabled and hidden buttons, with the More button deduped across the three selectors; a submit in a form is flagged; same-name buttons get distinct locators.
 
 ## Decisions & deviations
 <!-- date — what changed — why -->
@@ -105,6 +106,8 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 2.1 — `CrawlQueue` adds `pushBatch(items)`, which sorts one discovery step's items by dedupe key before pushing (the "ties broken by URL string" rule), plus `markSeen(key)` and `skipped()`. `skipped()` lists in-scope URLs dropped by a limit (not duplicates), for M2's "in-scope links not crawled" check. `maxPages` counts accepted items, so the queue never holds more than the budget can visit.
 - 2026-12-08 — Task 2.1 — The per-pattern cap uses `capPattern(url)`, which is `patternOf` except that hash routes (`/#/product/7`) get their own pattern (`/#/product/:id`). Otherwise every route of a hash-routed SPA (Juice Shop) would share the `/` pattern and stop at 5.
 - 2026-12-08 — Task 2.1 — Added the section 8 module-boundary rule (`@typescript-eslint/no-restricted-imports` in `eslint.config.js`). Section 8 says it's enforced, but M0 didn't add it. `core` may not import `../*`. `crawler`/`checks`/`store`/`report`/`llm` may not import other feature modules, `run.js` or `cli.js`, and may import `../config/*` only as types. agent/flows rules wait for Phase 3.
+- 2026-12-08 — Task 2.2 — `discover()` doesn't filter the denylist itself. It returns every candidate with the fields `isDenied` needs (label, text, href, formaction, `submitInForm`), and the caller filters and logs `skip (denylist): "…"`. Links come first in document order, then controls in label order (label → kind → DOM index). A control's name comes from the first line of `locator.ariaSnapshot()` (Playwright's accessible-name computation), with the inner text as the fallback. Its click locator is `getByRole(role, { name, exact: true }).nth(k)`. Elements that match only `[aria-haspopup]`/`[aria-expanded="false"]` (no button/menuitem/tab role) use their CSS-selector index. Elements are deduped across selectors by DOM path. `<a href role=menuitem>` is a link (kind `menu`), queued by URL and never clicked.
+- 2026-12-08 — Task 2.2 — Added `test/helpers/site.ts` (a static fixture server on a free port that records every POST) and `test/fixtures/crawler/*.html`. Browser-based discovery tests live in `test/integration/crawler-fixtures.test.ts`, since they need Chromium.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

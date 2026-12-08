@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Discover fixture</title>
+  </head>
+  <body>
+    <nav>
+      <a href="/b-page">Beta</a>
+      <a href="/a-page">Alpha</a>
+      <a href="https://elsewhere.example/x">Off-site</a>
+      <a href="mailto:hi@example.test">Mail</a>
+      <a href="javascript:void(0)">JS link</a>
+      <a href="/hidden-by-style" style="display: none">Hidden link</a>
+      <a href="/admin/panel">Admin (excluded)</a>
+      <button type="button" id="more" aria-haspopup="true" aria-expanded="false">More</button>
+      <ul role="menu" hidden>
+        <li role="none"><a role="menuitem" href="/menu-item">Menu item</a></li>
+      </ul>
+    </nav>
+    <main>
+      <h1>Discover</h1>
+      <button type="button">Zebra</button>
+      <button type="button" disabled>Disabled one</button>
+      <button type="button" style="visibility: hidden">Invisible one</button>
+      <button type="button" aria-label="Open help">?</button>
+      <button type="button">Delete account</button>
+      <div role="tablist">
+        <button role="tab" aria-selected="true">Overview</button>
+        <button role="tab" aria-selected="false">Settings</button>
+      </div>
+      <div aria-expanded="false" tabindex="0">Collapsed region toggle</div>
+      <form action="/submit-me">
+        <label>Name <input name="n" /></label>
+        <button>Save</button>
+        <button type="button" formaction="/api/account/delete">Remove later</button>
+      </form>
+      <button type="button">Zebra</button>
+    </main>
+  </body>
+</html>

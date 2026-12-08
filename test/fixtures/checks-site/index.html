@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Checks fixture</title>
+  </head>
+  <body>
+    <main>
+      <h1>Checks fixture</h1>
+      <button type="button" id="load">Load more</button>
+    </main>
+    <script>
+      document.getElementById('load').addEventListener('click', () => {
+        fetch('/api/on-click').catch(() => {});
+      });
+      console.error('console error on load');
+      fetch('/api/on-load').catch(() => {});
+      throw new TypeError('thrown on load');
+    </script>
+  </body>
+</html>

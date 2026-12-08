@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M2
-Current task: 2.6 Listeners
+Current task: 2.7 Checks
 Last updated: 2026-12-08
 
 ## Task status
@@ -21,7 +21,7 @@ Last updated: 2026-12-08
 - [x] 2.4 Crawl loop
 - [x] 2.5 CLI wiring + integration test
 - [x] CHECKPOINT M1 (approved 2026-12-08)
-- [ ] 2.6 Listeners
+- [x] 2.6 Listeners
 - [ ] 2.7 Checks
 - [ ] 2.8 Evidence
 - [ ] 2.9 Store, grouping, severity
@@ -111,6 +111,7 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 2.3 verify (this task has no Verify line of its own; used the section 2 gate plus fixture tests): lint + typecheck + `npm test` → exit 0, 285 tests in 14 files. New: `core/action.test.ts` 3, `crawler/spa.test.ts` 3, and 7 more in `crawler-fixtures.test.ts` (17 in total, 3 consecutive runs green at about 7.7 s each). On real Chromium: a hover-only menu whose click toggles it shut is found through the hover fallback (`Shop → Hats`/`Boots`, kind `menu`); a pushState button gives `/spa-details` (kind `spa`, no state key) and the page is restored to `/spa`; hash-route tabs give `#/login`/`#/register` (kind `tab`) with distinct 12-hex state keys; a `window.open` popup is closed and `/help` is reported; `confirm` on load and `alert` on click are dismissed and logged; on the danger page, "Delete account", an aria-labelled "Remove everything" (caught by text) and a form submit are skipped with debug lines, and the only POST the server sees is `/api/refresh`; when the Refresh button gets a `formaction` of `/api/account/delete` after discovery, the live re-check skips it and the server sees no POST.
 - 2026-12-08 — Task 2.4 verify (no Verify line of its own; used the section 2 gate plus fixture crawls): lint + typecheck + `npm test` → exit 0, 305 tests in 15 files, about 40 s. New: `crawler/robots.test.ts` 16, and 4 crawl tests in `crawler-fixtures.test.ts` (21 in total, about 37 s). A depth-2 crawl of the 13-page fixture site finds 14 pages (`/spa` twice through its hash tabs, with distinct ids) in about 14 s. Two consecutive crawls give identical rows (path, depth, parent, kind, label, status) and identical page ids. Hooks run once per page. No POST other than the harmless `/api/refresh`. "Delete account" is logged as skipped. `maxPages: 3` → 3 pages and `stopReason: 'max-pages'`. `--depth 1` → max depth 1. An `onPage` hook that throws is recorded in `failures` and the crawl continues.
 - 2026-12-08 — Task 2.5 verify: `test/integration/crawl.zoo.test.ts` (bug-zoo `BUGS=all`, `ZOO_SEARCH_DELAY_MS=800`, free port, schema defaults from an empty cwd) → 7/7 in about 44 s. Coverage **19/19** routes of `bug-zoo/routes.json`. 23 pages ≤ 50, max depth 3, at most 5 per pattern (`/products/:id`), unique ids and URLs, `stopReason: 'done'`, no failures. `/press` reached as `menu "More → Press"` (404, B09), the three `/account/*` routes as `tab` (Profile/Orders/Settings). `/__zoo/stats` → `deleteAccountClicks: 0`, and the log contains `skip (denylist): "Delete account" (label matches /delete/i)`. `--max-pages 5` → 5 pages, `max-pages`. `--depth 1` → max depth 1, still 0 delete clicks. A CLI run (`tsx src/cli.ts <zoo>`, real 4 s search delay) prints the 23-page tree in 33.5 s. After adding the `/checkout` link to `cart.ejs`, `test/integration/bug-zoo.test.ts` is 46/46 again: with `BUGS=none`, `/cart` and `/checkout` give 0 axe violations, 0 console errors, 0 exceptions and 0 failed requests, and every internal link (the new one included) returns 200. Full gate: lint, typecheck, build and `npm test` → 317 tests in 17 files, about 43 s.
+- 2026-12-08 — Task 2.6 verify (no Verify line of its own; used the section 2 gate plus tests): lint + typecheck + `npm test` → exit 0, 325 tests in 19 files, about 43 s. New: `checks/attach.test.ts` 7 (fake page emitter: only status ≥ 400 responses kept, failed requests with error text, console `error` only with its location URL, page errors with name/message/stack, every event tagged with the `currentAction` in progress, plain JSON round trip) and `integration/checks-fixtures.test.ts` 1 (real Chromium: a load-time `TypeError`, a load-time 500 fetch and a console error are caught because the listeners go on before `goto`; a 503 fetch during a click carries `action: 'button: Load more'`; Chromium's own `Failed to load resource` console lines carry the failing resource's URL as `locationUrl`).
 
 ## Decisions & deviations
 <!-- date — what changed — why -->
@@ -157,6 +158,7 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 2.5 — `bug-zoo/routes.json` has 19 routes (the M1 plan said 21; that was a miscount of the same list): `{ path, via: link|menu|tab }`. A path with `:id` matches by `patternOf`; other paths match `pathOf` (path + query). `/products?page=1` and `/about` count as separate routes. `/about` is also reachable as an in-page link, but the crawler first meets it through the More menu.
 - 2026-12-08 — Task 2.5 — The integration test starts bug-zoo with the existing `startZoo` helper on a free port (not 3100) and `ZOO_SEARCH_DELAY_MS=800`. It loads the config from an empty temp dir, so it uses the schema defaults, not the repo's `explorer.config.ts`.
 - 2026-12-08 — Task 2.5 — The CLI's default action is now `run()` from `src/run.ts`, which crawls and prints the site map tree to stdout (path, status, reach kind and label, no timings, so runs diff cleanly). Progress and the summary go to stderr. `printConfig` was replaced by `configText()`, logged at debug level as `resolved config:` with `--verbose`. The Task 1.5 CLI test now checks that output on stderr with `--verbose`, plus a new test that it's absent without the flag. `run(cfg, log, deps?)` takes `stdout`/`crawl` for tests.
+- 2026-12-08 — Task 2.6 — `PageEvents` keeps only responses with status ≥ 400 (all resource types) and console messages of type `error`; the document check (2.7) uses the visit's own navigation status, so successful documents aren't buffered. Each event carries the `currentAction` at the time it fired (absent = caused by the page load). `test/helpers/site.ts` `startSite(dir, statuses)` can now answer fixed paths with a fixed status (used for 500/503 API fixtures).
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

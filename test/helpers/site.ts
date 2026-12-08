@@ -15,11 +15,20 @@ export interface Site {
 /**
  * Serve a folder of fixture pages on localhost (free port). `/` → `index.html`, `/a/b` →
  * `a/b.html`, `/robots.txt` → `robots.txt`. Any POST is recorded and answered with `{}`.
+ * `statuses` maps a path to a fixed status code (JSON body), e.g. `{ '/api/boom': 500 }`.
  */
-export async function startSite(dir = CRAWLER_FIXTURES): Promise<Site> {
+export async function startSite(
+  dir = CRAWLER_FIXTURES,
+  statuses: Record<string, number> = {},
+): Promise<Site> {
   const posts: string[] = [];
   const server: Server = createServer((req, res) => {
     const { pathname } = new URL(req.url ?? '/', 'http://x');
+    const fixed = statuses[pathname];
+    if (fixed !== undefined) {
+      res.writeHead(fixed, { 'content-type': 'application/json' }).end('{"error":"fixed"}');
+      return;
+    }
     if (req.method === 'POST') {
       posts.push(pathname);
       res.writeHead(200, { 'content-type': 'application/json' }).end('{}');

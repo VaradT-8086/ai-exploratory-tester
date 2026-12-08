@@ -2,6 +2,46 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
+const FEATURES = ['crawler', 'checks', 'store', 'report', 'llm', 'agent', 'flows'];
+
+/**
+ * WORKFLOW.md section 8 dependency rules: core imports nothing from the project; crawler, checks,
+ * store, report and llm import only core plus config *types*; nothing but cli imports run.ts.
+ * (agent → llm and flows → agent are allowed and land in Phase 3.)
+ */
+function moduleBoundaries() {
+  const message = 'Module boundary (WORKFLOW.md section 8).';
+  const rule = (files, group, configTypesOnly) => ({
+    files,
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group, message },
+            ...(configTypesOnly
+              ? [
+                  {
+                    group: ['../config/*'],
+                    allowTypeImports: true,
+                    message: `${message} Config types only.`,
+                  },
+                ]
+              : []),
+          ],
+        },
+      ],
+    },
+  });
+  const others = (self) => FEATURES.filter((f) => f !== self).map((f) => `../${f}/*`);
+  return [
+    rule(['src/core/**/*.ts'], ['../*'], false),
+    ...['crawler', 'checks', 'store', 'report', 'llm'].map((m) =>
+      rule([`src/${m}/**/*.ts`], [...others(m), '../run.js', '../cli.js'], true),
+    ),
+  ];
+}
+
 export default tseslint.config(
   {
     ignores: [
@@ -26,6 +66,7 @@ export default tseslint.config(
       },
     },
   },
+  ...moduleBoundaries(),
   {
     // Plain JS config files aren't part of the TS project.
     files: ['**/*.{js,mjs,cjs}'],

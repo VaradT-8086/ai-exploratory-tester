@@ -1,0 +1,12 @@
+dist
+report
+node_modules
+coverage
+test-results
+playwright-report
+.explorer-cache
+generated-tests/pending
+package-lock.json
+docs
+WORKFLOW.md
+PROGRESS.md

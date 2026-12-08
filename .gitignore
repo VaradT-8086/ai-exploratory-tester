@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.explorer-cache
+report
+test-results
+playwright-report
+.auth
+generated-tests/pending/*
+!generated-tests/pending/.gitkeep

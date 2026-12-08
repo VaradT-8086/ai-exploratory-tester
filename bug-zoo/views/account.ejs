@@ -1,0 +1,12 @@
+<%- include('partials/head') %>
+<h1>Your account</h1>
+<div role="tablist" aria-label="Account sections" class="tabs">
+  <% for (const [view, label] of [['', 'Overview'], ['profile', 'Profile'], ['orders', 'Orders'], ['settings', 'Settings']]) { %>
+    <button type="button" role="tab" id="tab-<%= view || 'overview' %>" data-view="<%= view %>" aria-controls="account-panel" aria-selected="false" tabindex="-1"><%= label %></button>
+  <% } %>
+</div>
+<section id="account-panel" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+  <p>Loading…</p>
+</section>
+<script src="/js/spa.js"></script>
+<%- include('partials/foot') %>

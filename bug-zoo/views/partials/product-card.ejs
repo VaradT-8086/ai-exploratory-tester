@@ -1,0 +1,5 @@
+<li class="card">
+  <img src="/images/products/<%= p.id %>.svg" width="320" height="240"<% if (imgAlt(p) !== null) { %> alt="<%= imgAlt(p) %>"<% } %>>
+  <h3><a href="/products/<%= p.id %>"><%= p.name %></a></h3>
+  <p class="price"><%= money(p.price) %></p>
+</li>

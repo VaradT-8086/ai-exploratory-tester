@@ -1,0 +1,16 @@
+<%- include('partials/head') %>
+<h1>Products</h1>
+<p>Page <%= page %> of <%= pages %></p>
+<ul class="grid">
+  <% for (const p of items) { %><%- include('partials/product-card', { p }) %><% } %>
+</ul>
+<nav aria-label="Pagination">
+  <ul class="pagination">
+    <% if (page > 1) { %><li><a href="/products?page=<%= page - 1 %>" rel="prev">Previous</a></li><% } %>
+    <% for (let n = 1; n <= pages; n++) { %>
+      <li><a href="/products?page=<%= n %>"<% if (n === page) { %> aria-current="page"<% } %>>Page <%= n %></a></li>
+    <% } %>
+    <% if (page < pages) { %><li><a href="/products?page=<%= page + 1 %>" rel="next">Next</a></li><% } %>
+  </ul>
+</nav>
+<%- include('partials/foot') %>

@@ -1,0 +1,26 @@
+<%- include('partials/head') %>
+<p><a href="/products">← Back to products</a></p>
+<div class="product">
+  <img src="/images/products/<%= product.id %>.svg" width="320" height="240"<% if (imgAlt(product) !== null) { %> alt="<%= imgAlt(product) %>"<% } %>>
+  <div>
+    <h1><%= product.name %></h1>
+    <p class="price"><%= money(product.price) %></p>
+    <p><%= product.blurb %></p>
+    <form class="api-form" data-api="/api/cart" novalidate>
+      <input type="hidden" name="productId" value="<%= product.id %>">
+      <div class="field">
+        <label for="qty">Quantity</label>
+        <input id="qty" name="qty" type="number" inputmode="numeric" min="1" max="99" value="1" required aria-describedby="qty-error">
+        <p class="field-error" id="qty-error"></p>
+      </div>
+      <button type="submit" class="btn">Add to cart</button>
+      <%- include('partials/form-status') %>
+    </form>
+    <p><a href="/cart">View cart</a></p>
+  </div>
+</div>
+<section aria-labelledby="reviews-heading">
+  <h2 id="reviews-heading">Reviews</h2>
+  <div id="reviews" data-product-id="<%= product.id %>"><p>Loading reviews…</p></div>
+</section>
+<%- include('partials/foot') %>

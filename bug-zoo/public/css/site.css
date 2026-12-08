@@ -1,0 +1,248 @@
+/* Colours are chosen to pass WCAG AA contrast; only .btn-faint (bug B08) fails on purpose. */
+:root {
+  --text: #1f2937;
+  --muted: #4b5563;
+  --link: #1d4ed8;
+  --brand: #1d4ed8;
+  --bg-soft: #f3f4f6;
+  --border: #d1d5db;
+  --error: #b91c1c;
+  --success: #166534;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--text);
+  background: #ffffff;
+  line-height: 1.5;
+}
+a {
+  color: var(--link);
+}
+:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+}
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  background: #ffffff;
+  padding: 0.5rem;
+  z-index: 10;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: #111827;
+}
+.site-header a,
+.site-header button {
+  color: #ffffff;
+}
+.brand {
+  font-weight: 700;
+  text-decoration: none;
+}
+.nav-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nav-list a {
+  text-decoration: none;
+}
+.nav-list a[aria-current='page'] {
+  text-decoration: underline;
+}
+.more {
+  position: relative;
+}
+.more > button {
+  background: none;
+  border: 1px solid #9ca3af;
+  border-radius: 4px;
+  padding: 0.1rem 0.6rem;
+  font: inherit;
+  cursor: pointer;
+}
+#more-menu {
+  position: absolute;
+  right: 0;
+  top: 2rem;
+  min-width: 10rem;
+  z-index: 5;
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+#more-menu a {
+  display: block;
+  padding: 0.35rem 1rem;
+  color: var(--link);
+}
+
+main {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+}
+.card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+.card img,
+.product img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.card h3 {
+  margin: 0.5rem 0 0;
+  font-size: 1.05rem;
+}
+.price {
+  color: #065f46;
+  font-weight: 600;
+}
+.product {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+}
+@media (max-width: 40rem) {
+  .product {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pagination {
+  display: flex;
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+}
+
+.btn {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--brand);
+  color: #ffffff;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn-danger {
+  background: var(--error);
+}
+/* B08: low-contrast checkout button (about 1.9:1). */
+.btn-faint {
+  background: #e5e7eb;
+  color: #a3a3a3;
+}
+
+.field {
+  margin-bottom: 1rem;
+}
+.field label,
+.pseudo-label {
+  display: block;
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+.field input,
+.field textarea {
+  width: 100%;
+  max-width: 28rem;
+  padding: 0.45rem;
+  font: inherit;
+  border: 1px solid #6b7280;
+  border-radius: 4px;
+}
+.field-error {
+  color: var(--error);
+  margin: 0.25rem 0 0;
+  min-height: 0;
+}
+.field-error:empty {
+  display: none;
+}
+.form-status.is-error {
+  color: var(--error);
+}
+.form-status.is-success {
+  color: var(--success);
+}
+
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+.tabs [role='tab'] {
+  background: none;
+  border: 0;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+.tabs [role='tab'][aria-selected='true'] {
+  border-bottom: 3px solid var(--brand);
+  font-weight: 600;
+}
+
+.site-footer {
+  background: var(--bg-soft);
+  color: #374151;
+  padding: 1rem 1.5rem;
+}
+.footer-links {
+  display: flex;
+  gap: 1rem;
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}

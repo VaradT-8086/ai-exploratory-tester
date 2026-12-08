@@ -1,0 +1,18 @@
+<%- include('partials/head') %>
+<h1>Search</h1>
+<form action="/search" method="get" role="search" class="search-form">
+  <label for="q">Search products</label>
+  <input id="q" name="q" type="search" value="<%= q %>">
+  <button type="submit" class="btn">Search</button>
+</form>
+<% if (q) { %>
+  <h2><%= results.length %> result<%= results.length === 1 ? '' : 's' %> for “<%= q %>”</h2>
+  <% if (results.length) { %>
+    <ul>
+      <% for (const p of results) { %><li><a href="/products/<%= p.id %>"><%= p.name %></a> – <%= money(p.price) %></li><% } %>
+    </ul>
+  <% } else { %>
+    <p>No products match your search.</p>
+  <% } %>
+<% } %>
+<%- include('partials/foot') %>

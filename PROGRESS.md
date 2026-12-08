@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M0
-Current task: 1.6
+Current task: 1.7
 Last updated: 2026-12-08
 
 ## Task status
@@ -11,7 +11,7 @@ Last updated: 2026-12-08
 - [x] 1.3 Core types + URL utilities
 - [x] 1.4 Config
 - [x] 1.5 CLI skeleton
-- [ ] 1.6 bug-zoo (B01–B10)
+- [x] 1.6 bug-zoo (B01–B10)
 - [ ] 1.7 CI lint + tests
 - [ ] CHECKPOINT M0
 ### Phase 2 — Deterministic core
@@ -62,6 +62,7 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 1.3 verify: `npm test` → exit 0, 82 tests in 5 files; `url.test.ts` has 58 (normalise 26, pathOf 2, inScope 17, patternOf 13).
 - 2026-12-08 — Task 1.4 verify (this task has no Verify line of its own; used the section 2 gate): lint + typecheck + `npm test` → exit 0, 116 tests in 6 files (`config/load.test.ts` 34). The exit-2 path is checked in 1.5.
 - 2026-12-08 — Task 1.5 verify: `npm run dev -- http://localhost:3000 --depth 2` → prints the resolved config with `maxDepth: 2`, exit 0 (warns that GEMINI_API_KEY is unset and continues with forms disabled). `npm run dev -- https://example.com` → "Refusing to explore example.com ...", exit 2. Lint + typecheck + `npm test` → 150 tests in 7 files (`cli.test.ts` 34). `npm run build` compiles, and `node dist/cli.js` runs (exit 2 on the gate, `--version` prints 0.1.0).
+- 2026-12-08 — Task 1.6 verify (`npm run zoo`, port 3000): `curl /about-us` → **404** with `BUGS=all`, **200** with `BUGS=none`. Hand spot-checks (all / none): B02 `/products?page=3` 500 / 200; B05 `GET /search` 4.01 s / 0.003 s; B09 `/press` 404 / 200. Also B03 `/api/reviews/2` 500 / 200, B06 4 of 4 / 0 of 4 product images without alt, B07 0 / 3 contact labels, B08 `btn-faint` on checkout 1 / 0. `test/integration/bug-zoo.test.ts` (real Chromium + axe) proves that with `BUGS=none` all 19 pages return 200 with **0 axe violations of any impact** (wcag2a/aa/21aa), 0 console errors, 0 exceptions and 0 failed requests, including with the More menu open and every SPA tab. Every internal link (hidden menu included) returns 200, and the forms validate (password required, name ≤ 100, emoji fine, quantity ≥ 1). With `BUGS=all`, it shows each of B01–B10 observably. `npm test` → 215 tests in 9 files.
 
 ## Decisions & deviations
 <!-- date — what changed — why -->
@@ -83,6 +84,12 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 1.5 — `explorer report <results.json>` is registered but exits 2 with "not available yet (Task 2.11)" until the report module exists.
 - 2026-12-08 — Task 1.5 — `main(argv, deps)` takes injectable deps (`loadEnv`, `loadConfig`, `run`, stdout/stderr, env, cwd), so the CLI tests stub `run()` as M-03 asks. Until Task 2.12, the default `run` is `printConfig`, which prints `summariseConfig` with `util.inspect` (hence `maxDepth: 2` literally). The entry-point guard compares realpaths, so the module can be imported by tests without running.
 - 2026-12-08 — Task 1.5 — Numeric flags are parsed with `Number()` and rejected by commander when they aren't numbers. Integer and range checks are left to zod, so `--depth -1` reports `scope.maxDepth: ...`. `--provider` and `--fail-on` use commander `choices`. Usage errors from commander (unknown option, missing URL, bad choice) also exit 2. An invalid positional URL exits 2. The safety gate runs before any config loading.
+- 2026-12-08 — Task 1.6 — `bugs.json` `match.type` may be an array (any-of). B01/B09 use `["broken-link", "http-error"]`: the footer link and the Press item are in scope, so M-06 will crawl them and report `http-error`, while section 13 calls them `broken-link`. B10 uses `["page-exception", "console-error"]`, as section 13 lists both. Each entry also has a `description`. The scorer (2.10) must accept both forms.
+- 2026-12-08 — Task 1.6 — B14 is matched on `/products/` (the add-to-cart quantity form). Section 13 doesn't name a page; revisit in 3.0.
+- 2026-12-08 — Task 1.6 — Bug placement: B01 = the footer always links to `/about-us`, which is a 200 alias of `/about` when the bug is off (this is what makes the 1.6 verify curl return 200 with `BUGS=none`). B09 = `/press` exists only when the bug is off. B04/B10 are client-side and read the enabled IDs from `<body data-bugs>`. The SPA uses `role="tab"` buttons with `pushState` (not links), so its routes are only reachable by clicking, which exercises CR-4/CR-6. "Delete account" POSTs `/api/account/delete`, counted at `/__zoo/stats`.
+- 2026-12-08 — Task 1.6 — Phase 1 forms already validate correctly (section 13's clean behaviour), through `/api/signup`, `/api/login` (added; it isn't in section 13's API list), `/api/contact`, `/api/cart` and `/api/checkout`. The B11–B14 branches are left for Task 3.0. With `BUGS=all` the startup line lists B11–B14 as enabled, but they have no code yet.
+- 2026-12-08 — Task 1.6 — Test support: `ZOO_SEARCH_DELAY_MS` overrides B05's 4 s delay (tests use 800 ms), and `PORT=0` picks a free port, which the server prints. `bug-zoo/bugs.d.ts` types `bugs.js` for the TS tests. Unknown `BUGS` names make the server refuse to start. Vitest timeouts were raised to 30 s for the integration tests. `test/integration/bug-zoo.test.ts` launches Chromium, so CI needs `npx playwright install --with-deps chromium` (see 1.7).
+- 2026-12-08 — Task 1.6 — bug-zoo's JS stays outside ESLint (it was already ignored in 1.1; it's plain browser/Node JS and would need the `globals` package). Prettier checks it.
 - 2026-12-08 — Task 1.1 — Every dependency is pinned exactly in package.json (`--save-exact`), not just `@playwright/mcp` — this makes builds reproducible beyond what the lockfile alone gives.
 
 ## Blockers

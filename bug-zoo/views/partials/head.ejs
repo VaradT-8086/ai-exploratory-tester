@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · Bug Zoo Outfitters</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body data-bugs="<%= bugs %>">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/">Bug Zoo Outfitters</a>
+    <nav aria-label="Main">
+      <ul class="nav-list">
+        <% for (const [href, label] of [['/', 'Home'], ['/products', 'Products'], ['/search', 'Search'], ['/cart', 'Cart'], ['/account', 'Account'], ['/login', 'Log in'], ['/signup', 'Sign up']]) { %>
+          <li><a href="<%= href %>"<% if (path === href) { %> aria-current="page"<% } %>><%= label %></a></li>
+        <% } %>
+        <li class="more">
+          <button type="button" id="more-button" aria-haspopup="true" aria-expanded="false" aria-controls="more-menu">More</button>
+          <ul id="more-menu" role="menu" aria-labelledby="more-button" hidden>
+            <li role="none"><a role="menuitem" href="/about">About</a></li>
+            <li role="none"><a role="menuitem" href="/contact">Contact</a></li>
+            <li role="none"><a role="menuitem" href="/press">Press</a></li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </header>
+  <main id="main">

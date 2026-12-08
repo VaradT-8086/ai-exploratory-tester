@@ -1,0 +1,103 @@
+{
+  "bugs": [
+    {
+      "id": "B01",
+      "slug": "broken-footer-link",
+      "phase": 2,
+      "description": "Footer link /about-us returns 404 (the real page is /about)",
+      "match": { "type": ["broken-link", "http-error"], "urlPattern": "/about-us" }
+    },
+    {
+      "id": "B02",
+      "slug": "products-page3-500",
+      "phase": 2,
+      "description": "/products?page=3 returns 500",
+      "match": { "type": "http-error", "urlPattern": "/products?page=3" }
+    },
+    {
+      "id": "B03",
+      "slug": "reviews-api-500",
+      "phase": 2,
+      "description": "/products/:id fetches /api/reviews/:id, which returns 500",
+      "match": { "type": "api-failure", "urlPattern": "/api/reviews/" }
+    },
+    {
+      "id": "B04",
+      "slug": "cart-typeerror",
+      "phase": 2,
+      "description": "/cart script throws a TypeError on load",
+      "match": { "type": "page-exception", "urlPattern": "/cart", "messageIncludes": "TypeError" }
+    },
+    {
+      "id": "B05",
+      "slug": "slow-search",
+      "phase": 2,
+      "description": "/search waits 4 s before responding",
+      "match": { "type": "slow-page", "urlPattern": "/search" }
+    },
+    {
+      "id": "B06",
+      "slug": "img-no-alt",
+      "phase": 2,
+      "description": "Product images have no alt text",
+      "match": { "type": "a11y", "axeRule": "image-alt" }
+    },
+    {
+      "id": "B07",
+      "slug": "contact-no-labels",
+      "phase": 2,
+      "description": "Contact form inputs have no labels",
+      "match": { "type": "a11y", "axeRule": "label", "urlPattern": "/contact" }
+    },
+    {
+      "id": "B08",
+      "slug": "low-contrast-button",
+      "phase": 2,
+      "description": "Checkout button has low colour contrast",
+      "match": { "type": "a11y", "axeRule": "color-contrast", "urlPattern": "/checkout" }
+    },
+    {
+      "id": "B09",
+      "slug": "hidden-menu-404",
+      "phase": 2,
+      "description": "More → Press menu item leads to /press, which returns 404 (only visible after opening the dropdown)",
+      "match": { "type": ["broken-link", "http-error"], "urlPattern": "/press" }
+    },
+    {
+      "id": "B10",
+      "slug": "spa-orders-rejection",
+      "phase": 2,
+      "description": "/account/orders (SPA view) causes an unhandled promise rejection",
+      "match": { "type": ["page-exception", "console-error"], "urlPattern": "/account/orders" }
+    },
+    {
+      "id": "B11",
+      "slug": "signup-empty-password",
+      "phase": 3,
+      "description": "Signup accepts an empty password and shows \"Welcome\"",
+      "match": { "type": "form-unexpected", "urlPattern": "/signup" }
+    },
+    {
+      "id": "B12",
+      "slug": "signup-long-name-500",
+      "phase": 3,
+      "description": "Signup with a name longer than 255 characters returns 500",
+      "match": { "type": "form-unexpected", "urlPattern": "/signup" }
+    },
+    {
+      "id": "B13",
+      "slug": "contact-emoji-stack",
+      "phase": 3,
+      "description": "Contact message containing emoji shows a raw stack trace",
+      "match": { "type": "form-unexpected", "urlPattern": "/contact" }
+    },
+    {
+      "id": "B14",
+      "slug": "checkout-negative-qty",
+      "phase": 3,
+      "description": "Quantity -1 is accepted and the cart total goes negative",
+      "match": { "type": "form-unexpected", "urlPattern": "/products/" }
+    }
+  ],
+  "expectedNoise": []
+}

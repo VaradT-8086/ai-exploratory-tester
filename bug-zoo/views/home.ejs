@@ -1,0 +1,9 @@
+<%- include('partials/head') %>
+<h1>Gear for every trail</h1>
+<p>Simple, sturdy outdoor kit. Browse the range or search for something specific.</p>
+<p><a class="btn" href="/products">Shop all products</a></p>
+<h2>Featured</h2>
+<ul class="grid">
+  <% for (const p of featured) { %><%- include('partials/product-card', { p }) %><% } %>
+</ul>
+<%- include('partials/foot') %>

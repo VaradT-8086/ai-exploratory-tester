@@ -1,0 +1,28 @@
+<%- include('partials/head') %>
+<h1>Contact us</h1>
+<p>Questions about an order or a product? Send us a message.</p>
+<form class="api-form" data-api="/api/contact" novalidate>
+  <% for (const f of [
+    { id: 'name', label: 'Your name', tag: 'input', attrs: 'autocomplete="name" maxlength="100"' },
+    { id: 'email', label: 'Your email', tag: 'input', attrs: 'type="email" autocomplete="email"' },
+    { id: 'message', label: 'Message', tag: 'textarea', attrs: 'rows="5" maxlength="2000"' },
+  ]) { %>
+    <div class="field">
+      <% if (noLabels) { %>
+        <%# B07: the text looks like a label but is not associated with the control. %>
+        <p class="pseudo-label"><%= f.label %></p>
+      <% } else { %>
+        <label for="<%= f.id %>"><%= f.label %></label>
+      <% } %>
+      <% if (f.tag === 'textarea') { %>
+        <textarea id="<%= f.id %>" name="<%= f.id %>" required <%- f.attrs %> aria-describedby="<%= f.id %>-error"></textarea>
+      <% } else { %>
+        <input id="<%= f.id %>" name="<%= f.id %>" required <%- f.attrs %> aria-describedby="<%= f.id %>-error">
+      <% } %>
+      <p class="field-error" id="<%= f.id %>-error"></p>
+    </div>
+  <% } %>
+  <button type="submit" class="btn">Send message</button>
+  <%- include('partials/form-status') %>
+</form>
+<%- include('partials/foot') %>

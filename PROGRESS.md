@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M4
-Current task: 3.5 (after the interim report)
+Current task: 3.6
 Last updated: 2026-12-09
 
 ## Task status
@@ -36,7 +36,7 @@ Last updated: 2026-12-09
 - [x] 3.2 Cache
 - [x] 3.3 Form detection
 - [x] 3.4 MCP client
-- [ ] 3.5 Plan
+- [x] 3.5 Plan
 - [ ] 3.6 Act
 - [ ] 3.7 Replay
 - [ ] 3.8 Evidence + judge
@@ -278,6 +278,14 @@ Issues in results.json: 10
   - **Replies:** `browser_snapshot` returns the YAML inline. `network_requests` numbers its entries (`5. [POST] … => [400]`), so evidence can count the requests made before a submit. A tool error comes back as `isError` with `### Error …`.
   - **Calls and lifecycle:** every call goes to `actionLog` as an `McpCall` with a ≤ 200-char summary (the Playwright code line when there is one). A crashed server gets one restart; a second crash throws `McpError`. `close()` closes the client, kills the process and removes the temp directory, and no browser processes are left behind.
   - **Fixture:** `test/fixtures/mcp/tools-0.0.86.json` is the recorded tool list.
+- 2026-12-09 — Task 3.5 — Plan step (`src/agent/plan.ts`, `snapshot.ts`, `schemas.ts`, `prompts.ts`, `prompts/plan.v1.md`):
+  - **Real MCP output (checked on bug-zoo):** refs get a new prefix on every navigation (`e35` → `f1e35` → `f2e35`), so a recorded ref never survives a reset. Every action result carries the Playwright code it ran (`await page.getByRole('button', { name: 'Add to cart' }).click();`, `await page.locator('#name').fill('Ada');`), and `target` accepts those locators (and CSS) as well as refs. `McpCall` gets an optional `code: string[]` with those lines (additive to section 6); replay (3.7) uses them and codegen (M5) can too. The bug-zoo forms have no accessible name, so the snapshot shows them as `generic`, not `form`: trimming anchors on the first field label it finds (as an element name or a text node, which covers B07's unlabeled contact fields), then the `main` landmark.
+  - **Trimming:** ±80 lines around the anchor, then lines are dropped from the end farther from the anchor until it fits 6,000 characters. All six bug-zoo forms fit whole (1.9–2.7k characters) with the anchor and submit button inside.
+  - **Request:** plan.v1 system prompt (static) plus one user message: URL, detected fields, "up to N" edge sets (`maxFormSets − 1`) and the trimmed snapshot. Temperature `llm.temperature`. The JSON schema is `z.toJSONSchema(PlanSchema)` without `$schema` and `propertyNames` (not in Gemini's schema subset). The reply is validated with the same zod schema; a ```json fence is tolerated.
+  - **Invalid reply:** retried once with the reply and the reason appended (a different request, so the cached invalid reply isn't returned again); a second invalid reply throws `LlmError`. A plan without a realistic set counts as invalid.
+  - **Post-processing (`finalisePlan`):** the first realistic set first, other realistic sets dropped, edges capped at `maxFormSets − 1`, edge keys mapped to the realistic keys by case and spacing, unique set names, and a `+<n>` email tag for each edge set that repeats or leaves out the realistic email.
+  - The plan.v1 prompt asks for `example.com` emails, passwords of at least 12 characters, and the page's demo credentials for a login form (bug-zoo shows them on `/login`). It is frozen from now on.
+  - Prompts load from `src/agent/prompts/` at runtime; `npm run build` copies them to `dist/agent/prompts/`.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

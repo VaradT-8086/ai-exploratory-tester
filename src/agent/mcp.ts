@@ -36,6 +36,18 @@ export interface ToolResult {
   images: { data: string; mimeType: string }[];
 }
 
+/** What the agent steps need from a session (unit tests pass a fake). */
+export type AgentMcp = Pick<McpSession, 'call' | 'modelTools'>;
+
+/** The lines of a result's `### Ran Playwright code` block (`await page.…;`), comments dropped. */
+export function codeLines(text: string): string[] {
+  const m = /### Ran Playwright code\n```js\n([\s\S]*?)\n```/.exec(text);
+  return (m?.[1] ?? '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith('await '));
+}
+
 /** Path of the pinned server's CLI (run with this Node, not npx: same code, no download). */
 export function mcpCliPath(): string {
   // `cli.js` isn't in the package's exports, but `package.json` is: resolve it beside that.
@@ -180,12 +192,14 @@ export class McpSession {
     } else {
       result = await this.invoke(name, clean);
     }
+    const code = result.ok ? codeLines(result.text) : [];
     this.actionLog?.push({
       tool: name,
       args: clean,
       ok: result.ok,
       summary: summarise(result),
       ms: Math.round(performance.now() - t0),
+      ...(code.length > 0 && { code }),
     });
     return result;
   }

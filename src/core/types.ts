@@ -97,6 +97,11 @@ export interface McpCall {
   ok: boolean;
   summary: string;
   ms: number;
+  /**
+   * The Playwright code lines the server ran for this call (`await page.getByRole(…).fill(…);`).
+   * Replay takes its locators from here; codegen (M5) can too. Additive to section 6.
+   */
+  code?: string[];
 }
 
 export interface FormResult {

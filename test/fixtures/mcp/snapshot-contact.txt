@@ -1,0 +1,64 @@
+### Page
+- Page URL: http://localhost:3000/contact
+- Page Title: Contact · Bug Zoo Outfitters
+### Snapshot
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "Bug Zoo Outfitters" [ref=e4] [cursor=pointer]:
+      - /url: /
+    - navigation "Main" [ref=e5]:
+      - list [ref=e6]:
+        - listitem [ref=e7]:
+          - link "Home" [ref=e8] [cursor=pointer]:
+            - /url: /
+        - listitem [ref=e9]:
+          - link "Products" [ref=e10] [cursor=pointer]:
+            - /url: /products
+        - listitem [ref=e11]:
+          - link "Search" [ref=e12] [cursor=pointer]:
+            - /url: /search
+        - listitem [ref=e13]:
+          - link "Cart" [ref=e14] [cursor=pointer]:
+            - /url: /cart
+        - listitem [ref=e15]:
+          - link "Account" [ref=e16] [cursor=pointer]:
+            - /url: /account
+        - listitem [ref=e17]:
+          - link "Log in" [ref=e18] [cursor=pointer]:
+            - /url: /login
+        - listitem [ref=e19]:
+          - link "Sign up" [ref=e20] [cursor=pointer]:
+            - /url: /signup
+        - listitem [ref=e21]:
+          - button "More" [ref=e22] [cursor=pointer]
+  - main [ref=e23]:
+    - heading "Contact us" [level=1] [ref=e24]
+    - paragraph [ref=e25]: Questions about an order or a product? Send us a message.
+    - generic [ref=e26]:
+      - generic [ref=e27]:
+        - paragraph [ref=e28]: Your name
+        - textbox [ref=e29]
+      - generic [ref=e30]:
+        - paragraph [ref=e31]: Your email
+        - textbox [ref=e32]
+      - generic [ref=e33]:
+        - paragraph [ref=e34]: Message
+        - textbox [ref=e35]
+      - button "Send message" [ref=e36] [cursor=pointer]
+      - status
+  - contentinfo [ref=e37]:
+    - list [ref=e38]:
+      - listitem [ref=e39]:
+        - link "About us" [ref=e40] [cursor=pointer]:
+          - /url: /about-us
+      - listitem [ref=e41]:
+        - link "Contact" [ref=e42] [cursor=pointer]:
+          - /url: /contact
+      - listitem [ref=e43]:
+        - link "All products" [ref=e44] [cursor=pointer]:
+          - /url: /products
+    - paragraph [ref=e45]: Bug Zoo Outfitters is a demo shop. Nothing here is for sale.
+```

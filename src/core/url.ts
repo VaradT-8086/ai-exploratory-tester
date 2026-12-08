@@ -74,3 +74,14 @@ export function patternOf(url: string): string {
     .join('/');
   return stripTrailingSlash(pattern);
 }
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** True if the URL's host is localhost, 127.0.0.1 or ::1 (NF-4 safety gate). */
+export function isLocalTarget(url: string): boolean {
+  try {
+    return LOCAL_HOSTS.has(new URL(url).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}

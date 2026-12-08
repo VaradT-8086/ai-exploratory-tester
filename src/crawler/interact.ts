@@ -1,5 +1,6 @@
 import type { BrowserContext, Locator, Page, Request } from 'playwright';
 import { setCurrentAction } from '../core/action.js';
+import { shortHash } from '../core/hash.js';
 import type { Logger } from '../core/logger.js';
 import type { ReachKind } from '../core/types.js';
 import { inScope, normalise, type ScopeRules } from '../core/url.js';
@@ -167,6 +168,9 @@ export async function exploreInteractions(
   const batches: Found[][] = [];
   let dirty = false;
   let tried = 0;
+  // Aria snapshot of the fresh page. After an interaction the page is reset only if its URL or
+  // snapshot differs from this, which saves a reload for clicks that changed nothing.
+  let baseline: string | null = null;
 
   for (const cand of candidates) {
     if (cand.href !== undefined) continue; // links are queued by URL, never clicked
@@ -184,7 +188,9 @@ export async function exploreInteractions(
       if (dirty || page.url() !== opts.pageUrl) {
         await page.goto(opts.pageUrl, { waitUntil: 'load' });
         await settle(page, guards);
+        baseline = null;
       }
+      baseline ??= await fingerprint(page);
       dirty = false;
 
       // Second gate on the live element: the locator may resolve to something else now.
@@ -201,7 +207,8 @@ export async function exploreInteractions(
 
       tried += 1;
       const found = await interactOnce(page, cand, opts);
-      dirty = true;
+      dirty =
+        baseline === null || page.url() !== opts.pageUrl || (await fingerprint(page)) !== baseline;
       batches.push(found);
       log.debug(`${cand.describe} → ${found.length} found`);
     } catch (err) {
@@ -212,6 +219,15 @@ export async function exploreInteractions(
     }
   }
   return batches;
+}
+
+/** Hash of the whole page's aria snapshot, or null if it can't be read. */
+async function fingerprint(page: Page): Promise<string | null> {
+  try {
+    return shortHash(await page.locator('body').ariaSnapshot({ timeout: CLICK_TIMEOUT_MS }));
+  } catch {
+    return null;
+  }
 }
 
 async function interactOnce(page: Page, cand: Candidate, opts: InteractOptions): Promise<Found[]> {

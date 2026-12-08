@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M1
-Current task: 2.4
+Current task: 2.5
 Last updated: 2026-12-08
 
 ## Task status
@@ -18,7 +18,7 @@ Last updated: 2026-12-08
 - [x] 2.1 Queue
 - [x] 2.2 Element discovery
 - [x] 2.3 Interaction + SPA
-- [ ] 2.4 Crawl loop
+- [x] 2.4 Crawl loop
 - [ ] 2.5 CLI wiring + integration test
 - [ ] CHECKPOINT M1
 - [ ] 2.6 Listeners
@@ -75,6 +75,7 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 2.1 verify: lint + typecheck + `npm test` → exit 0, 235 tests in 10 files (`crawler/queue.test.ts` 20: dedupe incl. tracking params, trailing slash, fragment and state key; each limit and its skip reason; fixed limit order; FIFO; batch order independent of input order; the pattern cap keeps the same items for any input order). The new boundary lint rule was checked with a throwaway file: a value import of `../checks/*` or `../config/load.js` from `src/crawler` fails lint, and a type-only import of `ResolvedConfig` passes.
 - 2026-12-08 — Task 2.2 verify: lint + typecheck + `npm test` → exit 0, 272 tests in 12 files. `crawler/denylist.test.ts` 27: "Delete account" in any case, Remove/Log out/Logout/Sign out/Pay now/Cancel/Unsubscribe denied; More/Products/Settings/Press/Add to cart/Pay allowed; text, href (`?action=logout`) and formaction (`/api/account/delete`) checked; a submit inside a form is always denied; global regexes don't leak state. `integration/crawler-fixtures.test.ts` 10 (real Chromium on a local fixture page): only visible in-scope links are returned (off-site, mailto, javascript:, `display:none` and `/admin` excluded); a hidden `role=menuitem` link appears with kind `menu` once its menu is shown; controls come back in label order without the disabled and hidden buttons, with the More button deduped across the three selectors; a submit in a form is flagged; same-name buttons get distinct locators.
 - 2026-12-08 — Task 2.3 verify (this task has no Verify line of its own; used the section 2 gate plus fixture tests): lint + typecheck + `npm test` → exit 0, 285 tests in 14 files. New: `core/action.test.ts` 3, `crawler/spa.test.ts` 3, and 7 more in `crawler-fixtures.test.ts` (17 in total, 3 consecutive runs green at about 7.7 s each). On real Chromium: a hover-only menu whose click toggles it shut is found through the hover fallback (`Shop → Hats`/`Boots`, kind `menu`); a pushState button gives `/spa-details` (kind `spa`, no state key) and the page is restored to `/spa`; hash-route tabs give `#/login`/`#/register` (kind `tab`) with distinct 12-hex state keys; a `window.open` popup is closed and `/help` is reported; `confirm` on load and `alert` on click are dismissed and logged; on the danger page, "Delete account", an aria-labelled "Remove everything" (caught by text) and a form submit are skipped with debug lines, and the only POST the server sees is `/api/refresh`; when the Refresh button gets a `formaction` of `/api/account/delete` after discovery, the live re-check skips it and the server sees no POST.
+- 2026-12-08 — Task 2.4 verify (no Verify line of its own; used the section 2 gate plus fixture crawls): lint + typecheck + `npm test` → exit 0, 305 tests in 15 files, about 40 s. New: `crawler/robots.test.ts` 16, and 4 crawl tests in `crawler-fixtures.test.ts` (21 in total, about 37 s). A depth-2 crawl of the 13-page fixture site finds 14 pages (`/spa` twice through its hash tabs, with distinct ids) in about 14 s. Two consecutive crawls give identical rows (path, depth, parent, kind, label, status) and identical page ids. Hooks run once per page. No POST other than the harmless `/api/refresh`. "Delete account" is logged as skipped. `maxPages: 3` → 3 pages and `stopReason: 'max-pages'`. `--depth 1` → max depth 1. An `onPage` hook that throws is recorded in `failures` and the crawl continues.
 
 ## Decisions & deviations
 <!-- date — what changed — why -->
@@ -113,6 +114,10 @@ Last updated: 2026-12-08
 - 2026-12-08 — Task 2.3 — Every interaction after the first on a page starts from a fresh `goto(pageUrl)`, so an open menu or a swapped view can't affect the next candidate, which keeps the order deterministic. Finds from revealed links are labelled `<control> → <link>` (e.g. `More → Press`). A link revealed by a tab gets kind `tab`; by a popup/menu control, `menu`; otherwise `button`. A URL change has kind `tab`/`menu` from the control, or `spa` for a same-document pushState from a button, otherwise `button`.
 - 2026-12-08 — Task 2.3 — Dedupe/SPA key, as approved in the M1 plan: a change of the *normalised* URL is keyed by the URL alone (a `goto` reproduces it, and it avoids visiting `/account` twice via the Overview tab). Only hash-only changes carry a `stateKey`. The state key is `shortHash` of the `role "name"` lines of the `main` (or `body`) aria snapshot, with attributes and plain text dropped, so "Loading…" doesn't change it.
 - 2026-12-08 — Task 2.3 — `currentAction` lives in a new `core/action.ts` (a WeakMap keyed by page), since `checks` (M2) must read it and may not import `crawler`.
+- 2026-12-08 — Task 2.4 — `crawl(cfg, hooks, budget, log, opts?)` returns `CrawlResult { pages, stopReason, skipped, failures }` rather than `PageRecord[]`, so the stop reason, the limit-skipped URLs (M2 link checks) and per-page failures (M2 `page-exception` issues) reach the caller. Hooks are `beforePage(page, context, item)` (before `goto`, for M2 listeners and tracing), `onForm(page, record)` (after load) and `onPage(page, record)` (after discovery and interactions). `opts.launch` injects the browser. `cfg` is a structural `CrawlConfig` that `ResolvedConfig` satisfies, so the crawler only type-depends on what it reads.
+- 2026-12-08 — Task 2.4 — Stop reasons: the crawl checks `budget.exhausted()` before each page but ignores `max-llm-calls` (that budget belongs to the form phase, and `maxLlmCalls: 0` must not stop a `--no-forms` crawl). If the queue empties after refusing pages for `maxPages`, the stop reason is `max-pages`, not `done`. `loadMs` is wall-clock time around `goto` for now (M2 switches it to navigation timing). After `load`, `settle` waits for 300 ms of network quiet, capped at 5 s.
+- 2026-12-08 — Task 2.4 — Links are filtered by the denylist too, before queueing (a GET to `/account/delete` can be destructive), and their fragment is dropped (`#main` is the same page). Hash routes only come from interactions. Redirect targets are marked seen. After an interaction, the page is reset only if its URL or whole-page aria snapshot differs from the fresh state, which saves a reload for clicks that changed nothing.
+- 2026-12-08 — Task 2.4 — `isLocalTarget` moved from `cli.ts` to `core/url.ts` (the CLI imports and re-exports it), so the crawler can skip robots.txt for local targets without importing the CLI. robots.txt is a new `crawler/robots.ts`: only the `User-agent: *` group, Disallow prefixes with `*` and `$`, Allow ignored (errs towards crawling less), and any fetch failure means no rules.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

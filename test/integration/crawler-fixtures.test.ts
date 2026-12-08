@@ -1,9 +1,16 @@
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, type Browser, type Page } from 'playwright';
 import { discover, nameFromSnapshot, visibleLinks } from '../../src/crawler/discover.js';
 import { exploreInteractions, guard, settle, type Found } from '../../src/crawler/interact.js';
 import { stateKey, trackSpa } from '../../src/crawler/spa.js';
 import { createLogger } from '../../src/core/logger.js';
+import { Budget } from '../../src/core/budget.js';
+import type { PageRecord } from '../../src/core/types.js';
+import { crawl } from '../../src/crawler/crawler.js';
+import { loadConfig, type CliFlags } from '../../src/config/load.js';
 import type { ScopeRules } from '../../src/core/url.js';
 import { startSite, type Site } from '../helpers/site.js';
 
@@ -235,5 +242,116 @@ describe('spa helpers', () => {
     await page.evaluate(() => (location.hash = '#/register'));
     await expect.poll(() => stateKey(page)).not.toBe(a);
     await ctx.close();
+  });
+});
+
+describe('crawl (fixture site)', () => {
+  const run = async (flags: CliFlags = {}) => {
+    const cwd = await mkdtemp(path.join(tmpdir(), 'explorer-crawl-'));
+    const cfg = await loadConfig({ url: site.url, cwd, flags: { depth: 2, ...flags } });
+    const budget = new Budget({
+      maxPages: cfg.scope.maxPages,
+      maxRunMs: cfg.scope.maxRunMinutes * 60_000,
+      maxLlmCalls: 0, // must not stop the crawl
+    });
+    const lines: string[] = [];
+    const log = createLogger({ verbose: true, color: false, write: (l) => lines.push(l) });
+    const calls = { before: 0, onPage: 0, onForm: 0 };
+    const result = await crawl(
+      cfg,
+      {
+        beforePage: () => void calls.before++,
+        onPage: () => void calls.onPage++,
+        onForm: () => void calls.onForm++,
+      },
+      budget,
+      log,
+    );
+    return { cfg, result, lines, calls };
+  };
+
+  const summary = (pages: PageRecord[]) => {
+    const byId = new Map(pages.map((p) => [p.id, p]));
+    return pages.map((p) => [
+      new URL(p.url).pathname,
+      p.depth,
+      p.parentId ? new URL(byId.get(p.parentId)!.url).pathname : null,
+      p.reachedBy.kind,
+      p.reachedBy.label,
+      p.status,
+    ]);
+  };
+
+  it('maps the site through links, menus, SPA routes and popups, and is repeatable', async () => {
+    site.posts.length = 0;
+    const first = await run();
+    const second = await run();
+    const { result, calls } = first;
+    expect(result.stopReason).toBe('done');
+    expect(result.failures).toEqual([]);
+    expect(summary(second.result.pages)).toEqual(summary(result.pages));
+    expect(second.result.pages.map((p) => p.id)).toEqual(result.pages.map((p) => p.id));
+
+    const rows = summary(result.pages);
+    const find = (p: string, kind: string) => rows.find((r) => r[0] === p && r[3] === kind);
+    expect(rows[0]).toEqual(['/', 0, null, 'start', 'start', 200]);
+    expect(find('/hover-a', 'menu')).toEqual(['/hover-a', 2, '/hover', 'menu', 'Shop → Hats', 200]);
+    expect(find('/spa-details', 'spa')).toBeDefined();
+    expect(rows.filter((r) => r[0] === '/spa' && r[3] === 'tab').map((r) => r[4])).toEqual([
+      'Login view',
+      'Register view',
+    ]);
+    expect(find('/help', 'link')).toBeDefined(); // target=_blank link
+    expect(rows.every((r) => (r[1] as number) <= 2)).toBe(true);
+    expect(new Set(result.pages.map((p) => p.id)).size).toBe(result.pages.length);
+
+    // Hooks ran once per page.
+    expect(calls).toEqual({
+      before: result.pages.length,
+      onPage: result.pages.length,
+      onForm: result.pages.length,
+    });
+    // Destructive buttons were never clicked, in either crawl.
+    expect(site.posts.filter((p) => p !== '/api/refresh')).toEqual([]);
+    expect(first.lines).toContain(
+      'debug skip (denylist): "Delete account" (label matches /delete/i)',
+    );
+    // One info line per page.
+    expect(first.lines.filter((l) => /^\[\d+\/50\] d\d /.test(l))).toHaveLength(
+      result.pages.length,
+    );
+  });
+
+  it('stops at maxPages', async () => {
+    const { result } = await run({ maxPages: 3 });
+    expect(result.pages).toHaveLength(3);
+    expect(result.stopReason).toBe('max-pages');
+  });
+
+  it('respects maxDepth', async () => {
+    const { result } = await run({ depth: 1 });
+    expect(Math.max(...result.pages.map((p) => p.depth))).toBe(1);
+    expect(result.skipped.length).toBe(0); // depth-1 pages are not explored at all
+  });
+
+  it('records a failing page and carries on', async () => {
+    const cwd = await mkdtemp(path.join(tmpdir(), 'explorer-crawl-'));
+    const cfg = await loadConfig({ url: site.url, cwd, flags: { depth: 1 } });
+    const budget = new Budget({ maxPages: 50, maxRunMs: 600_000, maxLlmCalls: 0 });
+    const log = createLogger({ write: () => undefined });
+    let n = 0;
+    const result = await crawl(
+      cfg,
+      {
+        onPage: () => {
+          if (++n === 2) throw new Error('boom');
+        },
+      },
+      budget,
+      log,
+    );
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures[0]?.message).toBe('boom');
+    expect(result.pages.length).toBeGreaterThan(2);
   });
 });

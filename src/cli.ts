@@ -17,16 +17,9 @@ import { createLogger, type Logger } from './core/logger.js';
 /** Exit codes from WORKFLOW.md section 7. */
 export const EXIT = { OK: 0, ISSUES: 1, USAGE: 2, FATAL: 3 } as const;
 
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-
-/** True if the URL's host is localhost, 127.0.0.1 or ::1 (NF-4 safety gate). */
-export function isLocalTarget(url: string): boolean {
-  try {
-    return LOCAL_HOSTS.has(new URL(url).hostname.toLowerCase());
-  } catch {
-    return false;
-  }
-}
+// Moved to core so the crawler can use it (robots.txt is skipped for local targets).
+import { isLocalTarget } from './core/url.js';
+export { isLocalTarget };
 
 /** Map a thrown error to an exit code: config/usage errors are 2, anything else is fatal (3). */
 export function exitCodeFor(err: unknown): number {

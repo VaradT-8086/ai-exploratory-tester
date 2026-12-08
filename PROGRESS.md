@@ -1,7 +1,7 @@
 # PROGRESS
 
-Current milestone: M1
-Current task: CHECKPOINT M1 — waiting for human approval before M2 (2.6)
+Current milestone: M2
+Current task: 2.6 Listeners
 Last updated: 2026-12-08
 
 ## Task status
@@ -20,7 +20,7 @@ Last updated: 2026-12-08
 - [x] 2.3 Interaction + SPA
 - [x] 2.4 Crawl loop
 - [x] 2.5 CLI wiring + integration test
-- [x] CHECKPOINT M1 (awaiting approval)
+- [x] CHECKPOINT M1 (approved 2026-12-08)
 - [ ] 2.6 Listeners
 - [ ] 2.7 Checks
 - [ ] 2.8 Evidence
@@ -59,6 +59,7 @@ Last updated: 2026-12-08
 <!-- paste score output, timings, costs per checkpoint -->
 
 ### CHECKPOINT M1 — 2026-12-08 (branch `m1-crawler`, not pushed)
+- **Approved 2026-12-08.** The human pushed `m1-crawler`; CI is green on GitHub and `main` now points at it. M2 starts on `m2-checks`, branched from `origin/main`.
 - `npm run lint && npm run typecheck && npm test`: green, **317/317 tests, 17 files, 0 skipped**, about 43 s (`npm run build` also compiles). New in M1: queue 20, denylist 27, robots 16, spa 3, run 4, action 3, crawler-fixtures 21, crawl.zoo 7 (CLI tests: 1 changed, 1 added).
 - **Route coverage: 19/19** (`bug-zoo/routes.json`, `BUGS=all`), including the menu-only `/press` (`menu "More → Press"`, 404 = B09) and the SPA tab routes `/account/profile`, `/account/orders`, `/account/settings` (kind `tab`).
 - **Limits (defaults: depth 3, 50 pages, 5 per pattern):** 23 pages; pages per depth d0 1 / d1 13 / d2 8 / d3 1; the largest pattern is `/products/:id` with 5 (products 1–5, the rest skipped by the cap); `/products` + `?page=1..3` = 4. `--max-pages 5` → 5 pages, `stopReason: max-pages`. `--depth 1` → max depth 1.

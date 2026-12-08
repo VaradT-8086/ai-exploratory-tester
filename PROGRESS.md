@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M3
-Current task: CHECKPOINT M3
+Current task: CHECKPOINT M3 — waiting for human approval before M4 (3.0)
 Last updated: 2026-12-08
 
 ## Task status
@@ -29,7 +29,7 @@ Last updated: 2026-12-08
 - [x] CHECKPOINT M2 (approved 2026-12-08)
 - [x] 2.11 HTML report
 - [x] 2.12 Orchestrator v1
-- [ ] CHECKPOINT M3
+- [x] CHECKPOINT M3 (awaiting approval)
 ### Phase 3 — AI layer
 - [ ] 3.0 bug-zoo form bugs
 - [ ] 3.1 LLM providers
@@ -151,6 +151,16 @@ Issues in results.json: 10
 - 2026-12-08 — Task 2.8 verify (no Verify line of its own; section 2 gate plus tests): lint + typecheck + `npm test` → exit 0, 401 tests in 22 files, about 43 s. New: `checks/evidence.test.ts` 14 — `assertSafeOutDir` refuses `/`, `../../..`, the home dir (with and without a trailing slash), the repo root (`.`, the cwd, `report/..`) with a `ConfigError`, and accepts `report`, absolute and nested paths; `cleanAssets` removes exactly `a.png`, `b.zip`, `C.PNG` from `report/assets` while `notes.txt`, `a.png.bak`, a subfolder and its `nested.png`, `report/results.json` and `report/top.png` survive; it does nothing when the folder is missing and refuses `.` before touching anything. The real-Chromium hook test now checks CHK-6: the page with issues gets `assets/p1.png` and `assets/p1.zip` (both > 1 kB) on the record and on every finding; a clean page gets neither, and the assets folder holds only those 2 files. 3 consecutive runs of that file green (≈1.6 s each).
 - 2026-12-08 — Task 2.9 verify (no Verify line of its own; section 2 gate plus tests and a real run): lint + typecheck + build + `npm test` → exit 0, 463 tests in 25 files, about 43 s. New: `store/severity.test.ts` 27 (every row of the M-06 table, incl. API 500 on load → critical vs during a click → major, plus the Phase 3 rows), `store/group.test.ts` 23 (normalisation; API failures group across products and ports; 404 vs 500 apart; `/about-us` vs `/press` apart, `?page=3` with `?page=4`; the B04/B10 identical-message split by script; a11y by rule; axe findings for 1 and 4 nodes group), `store/store.test.ts` 9 (merge, worse severity wins, copies evidence, ordering, snapshot, forms, `writeResults` round trip), `run.test.ts` +3 (results.json written into `--out`, crawl failures → `page-exception`, a refused uncrawled link → `broken-link` on its referrer, only `*.png`/`*.zip` cleaned, outDir `.` → `ConfigError` before crawling), and a fixture crawl with the checks wired through the real `crawl()` hooks. Real runs (scratchpad script: `startZoo` on a free port, real 4 s delay, `tsx src/cli.ts <url> --no-forms --out <scratch>`): **BUGS=all → 23 pages, 10 issues (4 critical, 5 major, 1 minor), one per page bug B01–B10**, crawl 40.5 s (42.1 s wall; M1 was 33 s), 3 uncrawled links probed, 0 Delete-account clicks; **BUGS=none → 23 pages, 0 issues**, 34.8 s. `grep -c /home/` and `grep -cE 'AIza|sk-'` on that results.json → 0 and 0.
 - 2026-12-08 — Task 2.10 verify (no Verify line of its own; section 2 gate plus tests and a real score): lint + typecheck + build + `npm test` → exit 0, 482 tests in 27 files, about 75 s (was 43 s; the new bug-zoo run test takes ~74 s and runs in parallel). New: `scripts/score.test.ts` 17 (single type vs list; `urlPattern` against every page of a grouped issue with the query kept, the evidence URL and broken-link referrers; exact `axeRule`; case-sensitive `messageIncludes` on title or message; per-phase counts; FPs exclude noise; one issue satisfying two bugs; the real `bugs.json` parses; noise needs a reason; unknown types/keys rejected; exit 0 for any score and 2 for a missing or invalid file) and `integration/checks.zoo.test.ts` 2 (the whole `run()` on bug-zoo with `ZOO_SEARCH_DELAY_MS=2000` and `slowPageMs: 1500`: BUGS=all → ≥ 9/10 page bugs, ≤ 2 FPs, a `.png` + `.zip` for exactly the pages with issues, no home paths or keys in results.json, 0 delete clicks; BUGS=none → ≤ 2 issues). `tsx scripts/score.ts` on the 2.9 scratch run → Page bugs 10/10, Form bugs 0/4, False positives 0.
+
+### CHECKPOINT M3 — 2026-12-08 (branch `m3-report`, not pushed, not merged)
+- `npm run lint && npm run typecheck && npm test` (+ `npm run build`): green, **535/535 tests, 32 files, 0 skipped**, about 76 s. +53 since M2: report/template 18, report/build 6, report/tree 4, report.browser 6 (Chromium on file://), run.zoo 2 (CLI child process on bug-zoo, including SIGINT), run +13 (failOn table, summary line, Ctrl-C), cli +4 (report command replaces the "not available yet" test; exit pass-through).
+- **How it was run:** a scratchpad script started bug-zoo with `startZoo({ BUGS: 'all' })` (free port, real 4 s `/search` delay), ran `npx tsx src/cli.ts <zoo-url> --no-forms --out report`, read `/__zoo/stats`, and stopped the zoo through the helper.
+- **Run time: 42.3 s wall** (crawl 40.7 s, links 0.0 s, report 0.0 s), gate ≤ 300 s. 23 pages, **10 issues (4 critical, 5 major, 1 minor)**, stop `done`, **exit 1** (`fail-on critical: 4 issues at or above`). Delete-account clicks: **0**. Last stdout line: `23 pages · 10 issues (4 critical, 5 major, 1 minor) · report/index.html`.
+- `npm run score`: **page bugs 10/10, false positives 0** (form bugs 0/4, as expected before Phase 3).
+- **Sizes:** `report/index.html` 57,585 B (data inlined; CSS and JS inline); `report/results.json` 21,625 B; `report/assets` 40 files (a `.png` + `.zip` for each of 20 pages), 15 MB; `docs/report.png` 193,630 B (1280×900); `src/report/client.js` 152 lines (limit 250).
+- **Offline check** (Playwright on `file://…/report/index.html`): **0** non-file requests, **0** console errors, **10/10** screenshot thumbnails decoded, the critical card shows 4 rows, the `/cart` tree node filters to 1 row, the lightbox opens and Esc closes it, trace command `npx playwright show-trace report/assets/<pageId>.zip` (the zip exists).
+- **Published-output checks:** `grep -c "/home/"` → **0** for both `report/results.json` and `report/index.html`; `grep -cE "AIza|sk-"` → **0** for both.
+- `docs/report.png`: viewport screenshot at 1280×900 with the first critical issue expanded (screenshot thumbnail and trace command visible). It shows only `http://localhost:<port>`.
 
 ## Decisions & deviations
 <!-- date — what changed — why -->

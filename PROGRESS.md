@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M1
-Current task: CHECKPOINT M1
+Current task: CHECKPOINT M1 — waiting for human approval before M2 (2.6)
 Last updated: 2026-12-08
 
 ## Task status
@@ -20,7 +20,7 @@ Last updated: 2026-12-08
 - [x] 2.3 Interaction + SPA
 - [x] 2.4 Crawl loop
 - [x] 2.5 CLI wiring + integration test
-- [ ] CHECKPOINT M1
+- [x] CHECKPOINT M1 (awaiting approval)
 - [ ] 2.6 Listeners
 - [ ] 2.7 Checks
 - [ ] 2.8 Evidence
@@ -57,6 +57,39 @@ Last updated: 2026-12-08
 
 ## Checkpoint results
 <!-- paste score output, timings, costs per checkpoint -->
+
+### CHECKPOINT M1 — 2026-12-08 (branch `m1-crawler`, not pushed)
+- `npm run lint && npm run typecheck && npm test`: green, **317/317 tests, 17 files, 0 skipped**, about 43 s (`npm run build` also compiles). New in M1: queue 20, denylist 27, robots 16, spa 3, run 4, action 3, crawler-fixtures 21, crawl.zoo 7 (CLI tests: 1 changed, 1 added).
+- **Route coverage: 19/19** (`bug-zoo/routes.json`, `BUGS=all`), including the menu-only `/press` (`menu "More → Press"`, 404 = B09) and the SPA tab routes `/account/profile`, `/account/orders`, `/account/settings` (kind `tab`).
+- **Limits (defaults: depth 3, 50 pages, 5 per pattern):** 23 pages; pages per depth d0 1 / d1 13 / d2 8 / d3 1; the largest pattern is `/products/:id` with 5 (products 1–5, the rest skipped by the cap); `/products` + `?page=1..3` = 4. `--max-pages 5` → 5 pages, `stopReason: max-pages`. `--depth 1` → max depth 1.
+- **Delete account clicks: 0** (`/__zoo/stats` after the integration test's three crawls and after both CLI runs). Each run logs `skip (denylist): "Delete account" (label matches /delete/i)` exactly once (on `/account/settings`). Form submits (Add to cart ×4, Log in, Place order, Search, Send message, Sign up) are skipped as "submit button inside a form".
+- **Determinism:** a scratchpad script started bug-zoo with `startZoo({ BUGS: 'all' })` (free port, real 4 s `/search` delay), ran `tsx src/cli.ts <url> --verbose` twice, and stopped the zoo through the helper. Run 1: 23 pages, 33.7 s wall (crawl 33.0 s). Run 2: 23 pages, 33.8 s wall (crawl 32.9 s). `diff run1.txt run2.txt` → no output, exit 0 (both sha256 `2dbf8800…87a3`). The visit order from the info lines, with timings removed, is identical too (23 lines).
+- Site map (stdout of both runs):
+```
+/  200  start
+  /about-us  404  link "About us"
+  /account  200  link "Account"
+    /account/orders  200  tab "Orders"
+    /account/profile  200  tab "Profile"
+    /account/settings  200  tab "Settings"
+  /cart  200  link "Cart"
+    /checkout  200  link "Go to checkout"
+  /contact  200  link "Contact"
+  /login  200  link "Log in"
+  /products  200  link "Products"
+    /products/4  200  link "Trail Runners"
+    /products?page=1  200  link "Page 1"
+    /products?page=2  200  link "Page 2"
+      /products/5  200  link "Rain Jacket"
+    /products?page=3  500  link "Page 3"
+  /products/1  200  link "Canvas Backpack"
+  /products/2  200  link "Steel Water Bottle"
+  /products/3  200  link "Wool Beanie"
+  /search  200  link "Search"
+  /signup  200  link "Sign up"
+  /about  200  menu "More → About"
+  /press  404  menu "More → Press"
+```
 
 ### CHECKPOINT M0 — 2026-12-08 (branch `m0-foundation`, not merged, no remote)
 - `npm run lint && npm run typecheck && npm test`: green. **215/215 tests, 9 files, 0 skipped**: url 58, integration/bug-zoo 46, cli 34, config/load 34, bug-zoo/bugs 19, hash 8, budget 7, logger 6, errors 3. A full run takes about 40 s, mostly the browser integration test.

@@ -1,5 +1,7 @@
-/** Why a budget stopped the run. Mirrors `RunResult['stopReason']` minus `'done'`. */
-export type StopReason = 'max-time' | 'max-pages' | 'max-llm-calls';
+import type { RunResult } from './types.js';
+
+/** Why a budget stopped the run: any `RunResult['stopReason']` except `'done'`. */
+export type StopReason = Exclude<RunResult['stopReason'], 'done'>;
 
 export interface BudgetLimits {
   maxPages: number;

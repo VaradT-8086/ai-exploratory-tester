@@ -1,0 +1,76 @@
+/** Scope rules with regexes compiled once at config load (see `ResolvedConfig.scope`). */
+export interface ScopeRules {
+  allowedDomains: readonly string[];
+  includeRe: readonly RegExp[];
+  excludeRe: readonly RegExp[];
+}
+
+const TRACKING_PARAM = /^utm_|^fbclid$|^gclid$/;
+const WEB_PROTOCOLS = new Set(['http:', 'https:']);
+const ID_SEGMENT = [
+  /^\d+$/,
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+  /^[0-9a-f]{16,}$/i,
+];
+// Only used to parse path-only input; never appears in output.
+const PLACEHOLDER_ORIGIN = 'http://placeholder.invalid';
+
+function stripTrailingSlash(pathname: string): string {
+  if (pathname.length <= 1) return pathname;
+  const stripped = pathname.replace(/\/+$/, '');
+  return stripped === '' ? '/' : stripped;
+}
+
+/**
+ * Canonical form of a URL, used as the crawl dedupe key. Throws `TypeError` for unparseable
+ * input. Non-web URLs (mailto:, tel:, ...) are returned parsed but otherwise untouched.
+ */
+export function normalise(url: string, base?: string): string {
+  const u = new URL(url, base);
+  if (!WEB_PROTOCOLS.has(u.protocol)) return u.href;
+
+  // WHATWG URL already lowercases the host, punycodes IDNs and drops default ports.
+  u.hash = '';
+  const params = new URLSearchParams(
+    [...u.searchParams].filter(([key]) => !TRACKING_PARAM.test(key)),
+  );
+  params.sort(); // stable: keeps the relative order of repeated keys
+  u.search = params.toString(); // '' also drops a bare trailing '?'
+  u.pathname = stripTrailingSlash(u.pathname);
+  return u.href;
+}
+
+/** Path plus query string (no fragment) of an absolute or path-only URL; matched by scope regexes. */
+export function pathOf(url: string): string {
+  const u = new URL(url, PLACEHOLDER_ORIGIN);
+  return `${u.pathname}${u.search}`;
+}
+
+/** True if the URL is http(s), on an allowed host, matches an include regex and no exclude regex. */
+export function inScope(url: string, scope: ScopeRules): boolean {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  if (!WEB_PROTOCOLS.has(u.protocol)) return false;
+  const host = u.hostname.toLowerCase();
+  if (!scope.allowedDomains.some((d) => d.toLowerCase() === host)) return false;
+  const path = `${u.pathname}${u.search}`;
+  if (!scope.includeRe.some((re) => re.test(path))) return false;
+  return !scope.excludeRe.some((re) => re.test(path));
+}
+
+/**
+ * Route pattern of a URL: numeric, UUID and long-hex path segments become `:id`, and the query
+ * string is dropped. `/products/42?x=1` → `/products/:id`.
+ */
+export function patternOf(url: string): string {
+  const { pathname } = new URL(url, PLACEHOLDER_ORIGIN);
+  const pattern = pathname
+    .split('/')
+    .map((seg) => (seg !== '' && ID_SEGMENT.some((re) => re.test(seg)) ? ':id' : seg))
+    .join('/');
+  return stripTrailingSlash(pattern);
+}

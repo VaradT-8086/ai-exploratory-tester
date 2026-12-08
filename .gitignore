@@ -8,3 +8,4 @@ playwright-report
 .auth
 generated-tests/pending/*
 !generated-tests/pending/.gitkeep
+.vitest

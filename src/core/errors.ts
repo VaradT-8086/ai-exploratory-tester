@@ -1,3 +1,5 @@
+import type { StopReason } from './budget.js';
+
 /** Stable machine-readable codes, so callers can branch without `instanceof` across module copies. */
 export type ErrorCode = 'BUDGET_EXCEEDED' | 'CONFIG' | 'MCP' | 'LLM';
 
@@ -16,7 +18,7 @@ export class ExplorerError extends Error {
 /** A run budget (time, pages or LLM calls) ran out. */
 export class BudgetExceeded extends ExplorerError {
   constructor(
-    readonly reason: 'max-time' | 'max-pages' | 'max-llm-calls',
+    readonly reason: StopReason,
     options?: ErrorOptions,
   ) {
     super('BUDGET_EXCEEDED', `Budget exceeded: ${reason}`, options);

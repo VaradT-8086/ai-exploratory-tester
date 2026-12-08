@@ -1,0 +1,133 @@
+// Core contract between all modules (WORKFLOW.md section 6). Types only, no runtime code.
+// Changing anything here must be recorded in PROGRESS.md.
+
+export type IssueType =
+  | 'broken-link'
+  | 'http-error'
+  | 'api-failure'
+  | 'console-error'
+  | 'page-exception'
+  | 'slow-page'
+  | 'a11y'
+  | 'form-unexpected'
+  | 'llm-error';
+
+export type Severity = 'critical' | 'major' | 'minor';
+
+export type ReachKind = 'start' | 'link' | 'button' | 'menu' | 'tab' | 'spa';
+
+export interface PageRecord {
+  id: string;
+  url: string; // normalised
+  pattern: string; // e.g. /products/:id
+  title: string;
+  depth: number;
+  parentId?: string;
+  reachedBy: { kind: ReachKind; label: string };
+  status: number;
+  loadMs: number;
+  formIds: string[];
+  issueIds: string[];
+  screenshot?: string; // relative to report dir
+  trace?: string;
+}
+
+export interface Issue {
+  id: string;
+  type: IssueType;
+  severity: Severity;
+  pageId: string;
+  title: string; // short, human readable
+  message: string;
+  evidence: Record<string, unknown>; // status, method, url, stack, axe rule, llm reason...
+  fingerprint: string; // used for grouping (CHK-7)
+  occurrences: number;
+  pageIds: string[]; // all pages where the grouped issue occurs
+  screenshot?: string;
+  trace?: string;
+  bugHint?: string; // optional: rule id / url pattern, used by score script
+}
+
+export interface FormField {
+  label: string;
+  role: string;
+  name?: string;
+  required: boolean;
+  type?: string;
+}
+
+export interface FormRecord {
+  id: string; // hash of page pattern + sorted field labels
+  pageId: string;
+  url: string;
+  purpose?: string; // from plan step
+  fields: FormField[];
+  plan?: FormPlan;
+  actionLog: McpCall[];
+  results: FormResult[];
+}
+
+export interface InputSet {
+  name: string;
+  kind: 'realistic' | 'edge';
+  values: Record<string, string>;
+}
+export interface FormPlan {
+  purpose: string;
+  flow?: FlowKind;
+  sets: InputSet[];
+}
+
+export interface McpCall {
+  tool: string;
+  args: Record<string, unknown>;
+  ok: boolean;
+  summary: string;
+  ms: number;
+}
+
+export interface FormResult {
+  set: string;
+  verdict: 'expected' | 'unexpected' | 'error';
+  reason: string;
+  evidence: {
+    status?: number;
+    url?: string;
+    consoleErrors: string[];
+    failedRequests: string[];
+    snapshotExcerpt?: string;
+  };
+}
+
+export type FlowKind = 'signup' | 'login' | 'search' | 'add-to-cart' | 'checkout';
+
+export interface Flow {
+  kind: FlowKind;
+  formIds: string[];
+  startUrl: string;
+  testFile?: string;
+  verified: boolean;
+  failReason?: string;
+}
+
+export interface LlmUsage {
+  calls: number;
+  cacheHits: number;
+  inputTokens: number;
+  outputTokens: number;
+  estCostUsd: number;
+}
+
+export interface RunResult {
+  version: 1;
+  startedAt: string;
+  finishedAt: string;
+  baseURL: string;
+  configSummary: Record<string, unknown>; // no secrets
+  pages: PageRecord[];
+  issues: Issue[];
+  forms: FormRecord[];
+  flows: Flow[];
+  llm: LlmUsage;
+  stopReason: 'done' | 'max-pages' | 'max-time' | 'max-llm-calls';
+}

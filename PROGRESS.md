@@ -1,7 +1,7 @@
 # PROGRESS
 
-Current milestone: M0
-Current task: CHECKPOINT M0 — waiting for human approval before M1 (2.1)
+Current milestone: M1
+Current task: 2.1
 Last updated: 2026-12-08
 
 ## Task status
@@ -13,7 +13,7 @@ Last updated: 2026-12-08
 - [x] 1.5 CLI skeleton
 - [x] 1.6 bug-zoo (B01–B10)
 - [x] 1.7 CI lint + tests
-- [x] CHECKPOINT M0 (awaiting approval)
+- [x] CHECKPOINT M0 (approved 2026-12-08)
 ### Phase 2 — Deterministic core
 - [ ] 2.1 Queue
 - [ ] 2.2 Element discovery
@@ -63,6 +63,7 @@ Last updated: 2026-12-08
 - bug-zoo `BUGS=all`: `/about-us` 404, `/products?page=3` 500, `/api/reviews/2` 500, `/search` 4.01 s, 4/4 product images without alt, 0 contact labels, 1 low-contrast button, `/press` 404.
 - bug-zoo `BUGS=none`: `/about-us` 200, `/products?page=3` 200, `/api/reviews/2` 200, `/search` 0.001 s, 0/4 images without alt, 3 contact labels, no low-contrast button, `/press` 200. In the browser: 0 axe violations, 0 console errors, 0 exceptions, 0 failed requests across 19 pages, the menu and all SPA tabs.
 - CI workflow: YAML and structure valid, all steps pass locally in order. actionlint still needs to be run (blocked in this session). It hasn't run on GitHub, since there's no remote.
+- **Approved 2026-12-08.** `m0-foundation` was merged into `main` and pushed by the human; CI is green on GitHub. actionlint was run manually on `.github/workflows/ci.yml`: no issues.
 - Secret grep (`AIza|sk-`) outside WORKFLOW.md/docs: no matches.
 - 2026-12-08 — Task 1.1 verify: `npm run typecheck && npm run lint && npm test` → exit 0 (1 test file, 1 test passed). Chromium 159.0.8154.6 installed and launches headless.
 - 2026-12-08 — Task 1.2 verify: lint + typecheck + `npm test` → exit 0, 24 tests in 4 files (hash 8, budget 7, logger 6, errors 3). Placeholder test removed.

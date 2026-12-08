@@ -1,8 +1,8 @@
 # PROGRESS
 
-Current milestone: M3
-Current task: CHECKPOINT M3 — waiting for human approval before M4 (3.0)
-Last updated: 2026-12-08
+Current milestone: M4
+Current task: 3.0
+Last updated: 2026-12-09
 
 ## Task status
 ### Phase 1 — Foundation
@@ -29,7 +29,7 @@ Last updated: 2026-12-08
 - [x] CHECKPOINT M2 (approved 2026-12-08)
 - [x] 2.11 HTML report
 - [x] 2.12 Orchestrator v1
-- [x] CHECKPOINT M3 (awaiting approval)
+- [x] CHECKPOINT M3 (approved 2026-12-09)
 ### Phase 3 — AI layer
 - [ ] 3.0 bug-zoo form bugs
 - [ ] 3.1 LLM providers

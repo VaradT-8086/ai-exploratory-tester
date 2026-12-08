@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -209,5 +209,70 @@ describe('checks wired through the real crawl() hooks', () => {
       'page-exception:',
     ]);
     expect(found.get('/clean')).toBeUndefined(); // not linked from /
+  });
+});
+
+describe('evidence screenshots (CHK-6)', () => {
+  it('show the page as first loaded, not with a menu opened by the interactions', async () => {
+    const outDir = await mkdtemp(path.join(tmpdir(), 'explorer-evidence-menu-'));
+    const log = createLogger({ write: () => undefined });
+    const cfg = {
+      baseURL: `${site.url}/menu.html`,
+      scope: {
+        allowedDomains: ['localhost'],
+        includeRe: [/^\/menu/],
+        excludeRe: [],
+        maxDepth: 1,
+        maxPages: 1,
+        maxPerPattern: 5,
+      },
+      safety: { denyRe: [/delete/i], iHavePermission: false },
+      auth: {},
+      checks: { slowPageMs: 3000, axeTags: ['wcag2a', 'wcag2aa', 'wcag21aa'], ignoreConsole: [] },
+      report: { outDir },
+    };
+    const checks = createPageChecks(cfg, log);
+    let menuOpenAtEnd: boolean | undefined;
+    let shot: string | undefined;
+    await crawl(
+      cfg,
+      {
+        beforePage: (page, context) => checks.before(page, context),
+        afterLoad: (page, record) => checks.afterLoad(page, record),
+        onPage: async (page, record) => {
+          // The crawler clicked "More" and left the menu open.
+          menuOpenAtEnd = await page.locator('#menu').isVisible();
+          const findings = await checks.after(page, record);
+          shot = findings[0]?.screenshot;
+        },
+      },
+      new Budget({ maxPages: 1, maxRunMs: 60_000, maxLlmCalls: 0 }),
+      log,
+    );
+    expect(menuOpenAtEnd).toBe(true);
+    expect(shot).toMatch(/^assets\/\w+\.png$/);
+
+    // Read the pixel where the red menu would be, from the saved PNG.
+    const png = await readFile(path.join(outDir, shot ?? ''));
+    const page = await browser.newPage();
+    try {
+      const pixel = await page.evaluate(
+        async (src) => {
+          const img = new Image();
+          img.src = src;
+          await img.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          ctx?.drawImage(img, 0, 0);
+          return Array.from(ctx?.getImageData(250, 200, 1, 1).data ?? []);
+        },
+        `data:image/png;base64,${png.toString('base64')}`,
+      );
+      expect(pixel).toEqual([255, 255, 255, 255]);
+    } finally {
+      await page.close();
+    }
   });
 });

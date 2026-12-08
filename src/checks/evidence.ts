@@ -19,17 +19,39 @@ export async function startEvidence(context: BrowserContext): Promise<void> {
   await context.tracing.start({ screenshots: true, snapshots: true });
 }
 
+const RELOAD_TIMEOUT_MS = 15_000;
+const RELOAD_SETTLE_MS = 2000;
+
+/** Options for `finishEvidence`. */
+export interface EvidenceOptions {
+  /** The page crashed: screenshot it as it is (if possible) instead of reloading it. */
+  crashed?: boolean;
+}
+
 /**
- * CHK-6: if the page has issues, save a full-page screenshot to `assets/<pageId>.png` and the
- * trace to `assets/<pageId>.zip`, and set the record's paths. Otherwise stop tracing without
- * saving anything (traces are large). Returns the paths that were written.
+ * Put the page back in its first-load state for the screenshot: the crawler's interactions can
+ * leave menus open or views swapped. Navigation is capped; network idle is waited for briefly
+ * only (pitfall #1: polling pages never go idle).
+ */
+async function reloadForScreenshot(page: Page, url: string): Promise<void> {
+  await page.goto(url, { waitUntil: 'load', timeout: RELOAD_TIMEOUT_MS });
+  await page.waitForLoadState('networkidle', { timeout: RELOAD_SETTLE_MS }).catch(() => undefined);
+}
+
+/**
+ * CHK-6: if the page has issues, save the trace to `assets/<pageId>.zip` (the visit as it
+ * happened, interactions included), then reload the page to its first-load state and save a
+ * full-page screenshot to `assets/<pageId>.png`, and set the record's paths. A crashed page is
+ * not reloaded. Without issues, stop tracing without saving anything (traces are large).
+ * Returns the paths that were written.
  */
 export async function finishEvidence(
   context: BrowserContext,
   page: Page,
-  record: { id: string; screenshot?: string; trace?: string },
+  record: { id: string; url: string; screenshot?: string; trace?: string },
   hasIssues: boolean,
   outDir: string,
+  opts: EvidenceOptions = {},
 ): Promise<EvidencePaths> {
   if (!hasIssues) {
     await context.tracing.stop();
@@ -38,16 +60,18 @@ export async function finishEvidence(
   const dir = path.join(outDir, ASSETS_DIR);
   await mkdir(dir, { recursive: true });
   const out: EvidencePaths = {};
+  // The trace first, so the reload below is not part of it.
+  await context.tracing.stop({ path: path.join(dir, `${record.id}.zip`) });
+  out.trace = `${ASSETS_DIR}/${record.id}.zip`;
   try {
+    if (!opts.crashed && !page.isClosed()) await reloadForScreenshot(page, record.url);
     await page.screenshot({ fullPage: true, path: path.join(dir, `${record.id}.png`) });
     out.screenshot = `${ASSETS_DIR}/${record.id}.png`;
   } catch {
-    // The page may have crashed or closed; the trace is still worth keeping.
+    // The page crashed, closed or would not reload: the trace is still there.
   }
-  await context.tracing.stop({ path: path.join(dir, `${record.id}.zip`) });
-  out.trace = `${ASSETS_DIR}/${record.id}.zip`;
   if (out.screenshot) record.screenshot = out.screenshot;
-  if (out.trace) record.trace = out.trace;
+  record.trace = out.trace;
   return out;
 }
 

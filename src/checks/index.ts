@@ -68,6 +68,8 @@ interface PageState {
   context: BrowserContext;
   facts: LoadFacts;
   failures: Finding[];
+  /** The renderer crashed during the visit: no reload for the screenshot. */
+  crashed: boolean;
 }
 
 /** The checks as crawl hooks, plus the end-of-run link check. One instance per run. */
@@ -96,7 +98,15 @@ export function createPageChecks(cfg: ChecksConfig, log: Logger): PageChecks {
 
   return {
     async before(page, context) {
-      pages.set(page, { events: attach(page), context, facts: { axe: [] }, failures: [] });
+      const state: PageState = {
+        events: attach(page),
+        context,
+        facts: { axe: [] },
+        failures: [],
+        crashed: false,
+      };
+      pages.set(page, state);
+      page.once('crash', () => (state.crashed = true));
       try {
         await startEvidence(context);
       } catch (err) {
@@ -137,6 +147,7 @@ export function createPageChecks(cfg: ChecksConfig, log: Logger): PageChecks {
           record,
           findings.length > 0,
           cfg.report.outDir,
+          { crashed: state.crashed },
         );
         for (const f of findings) Object.assign(f, paths);
       } catch (err) {

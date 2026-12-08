@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M4
-Current task: 3.1
+Current task: 3.2
 Last updated: 2026-12-09
 
 ## Task status
@@ -32,7 +32,7 @@ Last updated: 2026-12-09
 - [x] CHECKPOINT M3 (approved 2026-12-09)
 ### Phase 3 — AI layer
 - [x] 3.0 bug-zoo form bugs
-- [ ] 3.1 LLM providers
+- [x] 3.1 LLM providers
 - [ ] 3.2 Cache
 - [ ] 3.3 Form detection
 - [ ] 3.4 MCP client
@@ -235,6 +235,25 @@ Issues in results.json: 10
   - Money is formatted `-$49.00` (sign first) on the server and in `app.js`.
 - 2026-12-09 — Task 3.0 — Answer key: B11 and B12 both match `form-unexpected` on `/signup`, so one signup issue would have counted as both. They now also need the judge category from the issue title: B11 `messageIncludes: "→ accepted-invalid"`, B12 `"→ crash"`. B14's description was corrected (with the seeded cart line the total drops but isn't always negative). `expectedNoise` stays `[]`.
 - 2026-12-09 — Task 3.0 — Clean-run honesty, so `BUGS=none` gives no form false positives: the cart starts with one Canvas Backpack, so a realistic checkout succeeds on a fresh server; a demo user (`demo@bugzoo.test` / `bugzoo-demo-1`, shown on `/login`) can log in. The Phase 2 gates still pass on the full suite (`checks.zoo` 10/10 with 0 FP, BUGS=none ≤ 2, `crawl.zoo` routes).
+- 2026-12-09 — Task 3.1 — Prices re-read 2026-12-09 (standard paid tier, USD per 1M tokens, input / output). The Gemini models are also free of charge on the free tier.
+  - `gemini-3.1-flash-lite`: "$0.25 (text / image / video)" / "$1.50". Read word for word from aistudio.google.com/docs/models/gemini-3.1-flash-lite.md; the main pricing page was cut off before this model.
+  - `gemini-3.8-flash`: "$0.75 through December 31, 2026." / "$3.75 through December 31, 2026.", then "$1.50 starting January 1, 2027." / "$7.50 starting January 1, 2027.". From aistudio.google.com/docs/pricing.
+  - `gemini-3.6-flash`: same rates and the same switch date as `gemini-3.8-flash`. From aistudio.google.com/docs/pricing.
+  - `gpt-6.1-terra` $1.00 / $5.00 and `gpt-6-luna` $0.10 / $0.50, from developers.openai.com/api/docs/pricing. There's no OpenAI key, so these IDs can't be checked with the API.
+  - `pricing.ts` applies a rate change by the run's start date (UTC).
+- 2026-12-09 — Task 3.1 — Smoke run (`scripts/llm-smoke.ts`, by hand, 2026-12-09).
+  - `models.get` succeeded for `gemini-3.1-flash-lite` and `gemini-3.8-flash`.
+  - On flash-lite all three calls succeeded: Gemini native JSON (18 in / 11 out tokens, 1.3 s), the OpenAI-compatible endpoint with JSON output (18 / 11, 0.8 s) and the OpenAI-compatible endpoint with a tool call, which came back as `browser_navigate(url)` (82 / 25, 1.0 s).
+  - `gemini-3.8-flash`: none of the 4 generate attempts got a reply (one 503 "high demand", then three 504 "deadline expired" through `withRetry`). These are capacity errors, not a free-tier refusal. The judge-model choice is waiting on the human (see Blockers).
+  - Requests used: 7 in all (2 `models.get` and 5 `generateContent`), 3 on flash-lite and 4 on 3.8-flash.
+- 2026-12-09 — Task 3.1 — SDK differences and additions:
+  - Gemini 3 returns a "thought signature" with each tool call and expects it back on the next turn. The native SDK puts it in `Part.thoughtSignature`; the OpenAI-compatible endpoint puts it in `tool_calls[].extra_content.google.thought_signature`. `ToolCall` gets an optional `signature`, an addition to the section 6 types, and both adapters send it back.
+  - Gemini results from several tools in one turn are sent together as one user turn.
+  - Output tokens include thinking tokens (`thoughtsTokenCount`), because they're billed as output.
+  - The OpenAI SDK's own retries are off (`maxRetries: 0`), so `withRetry` is the only retry layer. A 429 for a per-day quota is never retried.
+  - New optional config: `llm.baseURL`, `llm.apiKeyEnv`, `llm.maxRpm` (12 for gemini, 0 for openai). There's a new `explorer.openai-compat.config.ts`.
+  - Real providers throw under Vitest unless `EXPLORER_ALLOW_REAL_LLM=1` is set.
+- 2026-12-09 — Task 3.1 — Human decision: keep `smartJudgeModel = gemini-3.8-flash`. The ID is valid and the 503/504s look temporary. Re-check it with one call at CHECKPOINT M4.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

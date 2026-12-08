@@ -2,6 +2,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ConfigError } from '../../../src/core/errors.js';
 import { inScope } from '../../../src/core/url.js';
+import { ConfigSchema } from '../../../src/config/schema.js';
 import {
   deepMerge,
   flagsToConfig,
@@ -57,7 +58,7 @@ describe('loadConfig: defaults', () => {
     expect(cfg.llm).toMatchObject({
       provider: 'gemini',
       model: 'gemini-3.1-flash-lite',
-      smartJudgeModel: 'gemini-3.5-flash',
+      smartJudgeModel: 'gemini-3.8-flash',
       temperature: 0,
       maxLlmCalls: 150,
       maxAgentSteps: 15,
@@ -65,7 +66,10 @@ describe('loadConfig: defaults', () => {
       cacheDir: '.explorer-cache',
       smart: false,
       cache: true,
+      apiKeyEnv: 'GEMINI_API_KEY',
+      maxRpm: 12,
     });
+    expect(cfg.llm.baseURL).toBeUndefined();
     expect(cfg.forms).toEqual({ enabled: true, maxForms: 10 });
     expect(cfg.tests).toEqual({
       enabled: true,
@@ -273,6 +277,40 @@ describe('API key handling', () => {
       flags: { provider: 'openai' },
     });
     expect(openai.apiKeyPresent).toBe(true);
+  });
+
+  it('reads the key from llm.apiKeyEnv, so the openai adapter can use the Gemini endpoint', async () => {
+    const cfg = await load({
+      configPath: path.join(FIX, 'openai-compat.config.mjs'),
+      env: { GEMINI_API_KEY: SECRET },
+    });
+    expect(cfg.apiKeyPresent).toBe(true);
+    expect(cfg.llm).toMatchObject({
+      provider: 'openai',
+      model: 'gemini-3.1-flash-lite',
+      baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/',
+      apiKeyEnv: 'GEMINI_API_KEY',
+      maxRpm: 12,
+    });
+    expect(summariseConfig(cfg, EMPTY_DIR)).toMatchObject({
+      llm: { baseURL: cfg.llm.baseURL, apiKeyEnv: 'GEMINI_API_KEY', apiKey: '[redacted]' },
+    });
+  });
+
+  it('has no rate limit by default for openai', async () => {
+    const cfg = await load({ flags: { provider: 'openai' } });
+    expect(cfg.llm).toMatchObject({ apiKeyEnv: 'OPENAI_API_KEY', maxRpm: 0 });
+  });
+
+  it.each([
+    [{ baseURL: 'ftp://x' }, 'llm.baseURL'],
+    [{ apiKeyEnv: 'gemini key' }, 'llm.apiKeyEnv'],
+    [{ maxRpm: -1 }, 'llm.maxRpm'],
+    [{ maxRpm: 1.5 }, 'llm.maxRpm'],
+  ])('rejects llm %j', (llm, where) => {
+    const r = ConfigSchema.safeParse({ llm });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.map((i) => i.path.join('.'))).toContain(where);
   });
 
   it('never puts the key in the resolved config or the summary', async () => {

@@ -8,11 +8,15 @@ export type ProviderName = (typeof PROVIDERS)[number];
 
 /** Default model IDs per provider, applied when the config leaves `llm.model` unset. */
 export const DEFAULT_MODELS: Record<ProviderName, { model: string; smartJudgeModel: string }> = {
-  gemini: { model: 'gemini-3.1-flash-lite', smartJudgeModel: 'gemini-3.5-flash' },
+  // gemini-3.5-flash (WORKFLOW 3.2) doesn't exist; gemini-3.8-flash is the current strongest Flash.
+  gemini: { model: 'gemini-3.1-flash-lite', smartJudgeModel: 'gemini-3.8-flash' },
   openai: { model: 'gpt-6.1-terra', smartJudgeModel: 'gpt-6.1-terra' },
 };
 
 /** Env var holding each provider's API key. Keys are only ever read from the environment. */
+/** Default requests-per-minute limit per provider (gemini-3.1-flash-lite free tier: 15 RPM). */
+export const DEFAULT_MAX_RPM: Record<ProviderName, number> = { gemini: 12, openai: 0 };
+
 export const API_KEY_ENV: Record<ProviderName, string> = {
   gemini: 'GEMINI_API_KEY',
   openai: 'OPENAI_API_KEY',
@@ -68,6 +72,15 @@ export const ConfigSchema = z.strictObject({
       maxAgentSteps: z.int().positive().default(15),
       maxFormSets: z.int().min(1).max(7).default(7),
       cacheDir: z.string().min(1).default('.explorer-cache'),
+      /** OpenAI-compatible endpoint for the openai provider (e.g. Gemini's /v1beta/openai/). */
+      baseURL: z.url({ protocol: /^https?$/, error: 'Expected an http(s) URL' }).optional(),
+      /** Name of the env var holding the key (default: GEMINI_API_KEY / OPENAI_API_KEY). */
+      apiKeyEnv: z
+        .string()
+        .regex(/^[A-Z_][A-Z0-9_]*$/, 'Expected an environment variable name')
+        .optional(),
+      /** Requests per minute (0 = no limit). Default: 12 for gemini (free tier is 15), else 0. */
+      maxRpm: z.int().min(0).optional(),
     })
     .prefault({}),
   forms: z

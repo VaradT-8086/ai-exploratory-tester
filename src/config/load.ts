@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { ConfigError } from '../core/errors.js';
 import {
   API_KEY_ENV,
+  DEFAULT_MAX_RPM,
   ConfigSchema,
   DEFAULT_MODELS,
   type ExplorerConfig,
@@ -48,6 +49,9 @@ export interface ResolvedConfig extends Omit<
     smart: boolean;
     /** False with `--no-cache`: skip cache reads (writes still happen). */
     cache: boolean;
+    /** The env var the key is read from. */
+    apiKeyEnv: string;
+    maxRpm: number;
   };
   report: ExplorerConfig['report'] & { outDir: string /* absolute */ };
   /** Whether the selected provider's key is set. Never the key itself. */
@@ -187,6 +191,7 @@ export async function loadConfig(opts: LoadOptions = {}): Promise<ResolvedConfig
   }
 
   const provider: ProviderName = cfg.llm.provider;
+  const apiKeyEnv = cfg.llm.apiKeyEnv ?? API_KEY_ENV[provider];
   const allowedDomains =
     cfg.scope.allowedDomains.length > 0
       ? cfg.scope.allowedDomains
@@ -212,9 +217,11 @@ export async function loadConfig(opts: LoadOptions = {}): Promise<ResolvedConfig
       smartJudgeModel: cfg.llm.smartJudgeModel ?? DEFAULT_MODELS[provider].smartJudgeModel,
       smart: flags.smart ?? false,
       cache: flags.cache ?? true,
+      apiKeyEnv,
+      maxRpm: cfg.llm.maxRpm ?? DEFAULT_MAX_RPM[provider],
     },
     report: { ...cfg.report, outDir: path.resolve(cwd, cfg.report.outDir) },
-    apiKeyPresent: Boolean(env[API_KEY_ENV[provider]]?.trim()),
+    apiKeyPresent: Boolean(env[apiKeyEnv]?.trim()),
     ...(configPath !== undefined && { configPath }),
   };
 }
@@ -252,6 +259,9 @@ export function summariseConfig(cfg: ResolvedConfig, cwd = process.cwd()): Recor
       maxAgentSteps: llm.maxAgentSteps,
       maxFormSets: llm.maxFormSets,
       cacheDir: llm.cacheDir,
+      ...(llm.baseURL !== undefined && { baseURL: llm.baseURL }),
+      apiKeyEnv: llm.apiKeyEnv,
+      maxRpm: llm.maxRpm,
       apiKey: cfg.apiKeyPresent ? '[redacted]' : 'missing',
     },
     forms: cfg.forms,

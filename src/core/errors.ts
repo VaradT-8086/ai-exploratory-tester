@@ -43,13 +43,26 @@ export class McpError extends ExplorerError {
   }
 }
 
+/** Extra facts about a failed LLM call, used by the retry policy. */
+export interface LlmErrorInfo extends ErrorOptions {
+  /** The provider asked us to wait this long before retrying (Retry-After / RetryInfo). */
+  retryAfterMs?: number;
+  /** A per-day quota is exhausted: retrying today is pointless. */
+  dailyQuota?: boolean;
+}
+
 /** An LLM provider call failed. The message must never contain request headers or keys. */
 export class LlmError extends ExplorerError {
+  readonly retryAfterMs?: number;
+  readonly dailyQuota: boolean;
+
   constructor(
     message: string,
     readonly status?: number,
-    options?: ErrorOptions,
+    { retryAfterMs, dailyQuota = false, ...options }: LlmErrorInfo = {},
   ) {
     super('LLM', message, options);
+    if (retryAfterMs !== undefined) this.retryAfterMs = retryAfterMs;
+    this.dailyQuota = dailyQuota;
   }
 }

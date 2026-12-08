@@ -11,7 +11,7 @@ import {
   type CliFlags,
   type ResolvedConfig,
 } from './config/load.js';
-import { API_KEY_ENV, FAIL_ON, PROVIDERS } from './config/schema.js';
+import { FAIL_ON, PROVIDERS } from './config/schema.js';
 import { ConfigError } from './core/errors.js';
 import { createLogger, type Logger } from './core/logger.js';
 import { buildReport } from './report/build.js';
@@ -157,9 +157,7 @@ export async function main(argv: string[], overrides: Partial<CliDeps> = {}): Pr
 
       // Missing key: degrade to --no-forms instead of failing, so fork PRs and demos still run.
       if (cfg.forms.enabled && !cfg.apiKeyPresent) {
-        log.warn(
-          `${API_KEY_ENV[cfg.llm.provider]} is not set; continuing without form probing (--no-forms).`,
-        );
+        log.warn(`${cfg.llm.apiKeyEnv} is not set; continuing without form probing (--no-forms).`);
         cfg = { ...cfg, forms: { ...cfg.forms, enabled: false } };
       }
 

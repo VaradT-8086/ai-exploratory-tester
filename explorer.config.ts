@@ -23,12 +23,13 @@ export default defineConfig({
   llm: {
     provider: 'gemini',
     model: 'gemini-3.1-flash-lite',
-    smartJudgeModel: 'gemini-3.5-flash',
+    smartJudgeModel: 'gemini-3.8-flash',
     temperature: 0,
     maxLlmCalls: 150,
     maxAgentSteps: 15,
     maxFormSets: 7,
     cacheDir: '.explorer-cache',
+    maxRpm: 12, // gemini-3.1-flash-lite free tier is 15 RPM
   },
   forms: { enabled: true, maxForms: 10 },
   tests: {

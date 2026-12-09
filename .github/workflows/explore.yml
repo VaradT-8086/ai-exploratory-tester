@@ -76,7 +76,7 @@ jobs:
       - name: Start bug-zoo
         run: |
           BUGS=all PORT=3000 npm run zoo > zoo.log 2>&1 &
-          for i in $(seq 60); do
+          for _ in $(seq 60); do
             curl -sf http://localhost:3000/ > /dev/null && exit 0
             sleep 1
           done

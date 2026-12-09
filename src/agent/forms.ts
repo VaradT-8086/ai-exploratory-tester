@@ -46,9 +46,15 @@ export interface DetectOptions {
  * Runs in the page and changes nothing. Labels follow the accessible-name order (aria-labelledby,
  * aria-label, `<label>`, title, placeholder), then fall back to the `name` attribute so an
  * unlabeled field (bug-zoo B07) still gets a usable label.
+ *
+ * The callback defines named helpers. Under tsx (esbuild `keepNames`) they are wrapped in
+ * `__name(…)`, a helper that exists in Node but not in the page, so a no-op one is defined
+ * first (the only thing this function leaves on the page).
  */
 export function readForms(page: Page): Promise<RawForm[]> {
   return page.evaluate(() => {
+    const g = globalThis as { __name?: (f: unknown) => unknown };
+    g.__name ??= (f) => f;
     const FIELD = 'input, textarea, select';
     const SKIP_TYPES = new Set(['hidden', 'submit', 'button', 'reset', 'image', 'file']);
     const BUTTON = 'button, input[type="submit"], input[type="button"], input[type="image"]';

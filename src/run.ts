@@ -217,6 +217,7 @@ async function pipeline(
     }
   }
   const t2 = performance.now();
+  let tForms: number | undefined;
 
   // 4. forms and flows
   let probeStop: ProbeStop | undefined;
@@ -265,7 +266,10 @@ async function pipeline(
       `forms: ${formQueue.size} found, ${selected.length} queued` +
         (selected.length ? ` (${selected.map((f) => f.kind).join(', ')})` : ''),
     );
-    if (selected.length && !signal.aborted) probeStop = await probe();
+    if (selected.length && !signal.aborted) {
+      probeStop = await probe();
+      tForms = performance.now();
+    }
     log.info('test generation is not built yet (M5)');
   }
 
@@ -293,7 +297,8 @@ async function pipeline(
   stdout(renderSiteMap(res.pages));
   log.info(
     `stop: ${res.stopReason} · ${secs(t0, t3)}s (crawl ${secs(t0, t1)}s, links ${secs(t1, t2)}s, ` +
-      `report ${secs(t2, t3)}s) · results: ${displayPath(resultsFile, cwd)}`,
+      (tForms !== undefined ? `forms ${secs(t2, tForms)}s, ` : '') +
+      `report ${secs(tForms ?? t2, t3)}s) · results: ${displayPath(resultsFile, cwd)}`,
   );
   let code: number;
   if (signal.aborted) {

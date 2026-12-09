@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M5
-Current task: 3.13
+Current task: 3.14
 Last updated: 2026-12-09
 
 ## Task status
@@ -45,7 +45,7 @@ Last updated: 2026-12-09
 - [x] CHECKPOINT M4 (approved 2026-12-09)
 - [x] 3.11 Flow labelling
 - [x] 3.12 Codegen
-- [ ] 3.13 Verify + write
+- [x] 3.13 Verify + write
 - [ ] 3.14 Regression proof (+ Juice Shop)
 - [ ] CHECKPOINT M5
 ### Phase 4 — Ship
@@ -380,6 +380,15 @@ Issues in results.json: 10
   - **Report:** the "Generated tests" section shows flows · verified · tests kept · dropped, then per flow the file or the fail reason, every test by name (kept, or dropped with its error), a "derived" badge, the input sets without a test, and the unverified code. All of it escaped.
   - **Derived sets, refined (found by the B11 integration test):** emptying the password alone left "Confirm password" filled, so both the clean app and B11 answer "Passwords do not match" and the test can't catch B11. A derived set now also empties the confirmation fields that mirror the emptied field (label matches confirm/repeat/again/re-enter/re-type/verify and the realistic value is the same). The signup test is `signup: only Password + Confirm password empty (derived) → …`. Emptying a confirmation field doesn't touch its source.
   - **Tests:** `test/unit/flows/verify.test.ts` (parseReport; verifyFlow all green, prune and re-run, failing happy path, pruned spec failing again, spec not running; generateFlows), report section tests (escaping, dropped tests listed, derived badge, unverified code), `mirrorsOf`. `test/integration/flows.zoo.test.ts` uses real Playwright and bug-zoo, no LLM. The signup spec generated from the M4 recorded form passes on `BUGS=none` (all 10 tests). With `BUGS=B11` exactly one test fails: `signup: only Password + Confirm password empty (derived)`. `verifyFlow` with one edge outcome deliberately corrupted drops that test with its `toContainText` error and writes the other 9 to the out folder. No `.verify-*` folders are left behind. Gate: lint, typecheck, build, `npm test` → 735 tests in 51 files.
+- 2026-12-09 — Task 3.13 — **Real run 1: clean bug-zoo (human OK, cap 80).** A scratchpad script started bug-zoo `BUGS=none` on port 4173 (real 4 s search delay) and ran `tsx src/cli.ts <zoo> --config <scratch config = repo config + maxLlmCalls 80 + tests.outDir generated-tests/pending/bug-zoo> --out <scratch>/m5-clean --max-minutes 15`. The first attempt failed before the crawl (the scratch script wasn't ESM): 0 requests.
+  - **LLM:** 22 requests + 44 cache hits (most plan/act calls hit the M4 cache: the trimmed snapshots and the requests are the same with the bugs off), 33,063 input / 2,060 output tokens, est. $0.0114. Requests used today: about 177 of 500 on flash-lite.
+  - **Time:** 201.6 s wall (crawl 34.5 s, forms 158.0 s, tests 7.9 s), under the 10-minute gate. The cache hits make this faster than a cold run. 23 pages, 0 Delete-account clicks, exit 0.
+  - **Generated tests: 4 flows, all verified, 33 tests kept, 0 dropped:** signup 11 (7 from sets, 4 derived), checkout 10 (6 from sets, 4 derived), login 8 (6 from sets, 2 derived), search 4. Notes: checkout's chain step was skipped ("/products/1: the realistic set was judged unexpected"), and search "whitespace only" got no test (judged unexpected).
+  - **Clean-app score:** `npx tsx scripts/score.ts <scratch>/m5-clean/results.json bug-zoo/bugs.json` → 2 issues, **false positives 2** (both major, both known from M4): add-to-cart "realistic → wrong-result" (the seeded item makes "Cart total: $98.00", which the judge calls wrong) and search "whitespace only → accepted-invalid".
+  - **Long name:** the clean plan's "very long name" is 266 characters. On the clean app `maxlength="100"` cuts it and signup succeeds ("Welcome, A very long name…"); that is the outcome the test asserts.
+  - **Warm re-run** (fresh zoo, same port and command): **0 calls, 66 cache hits**, same 4 verified specs (33 tests), 101.3 s.
+  - `grep` for `/home/` and key patterns in results.json, index.html and the 4 specs → 0.
+  - **Gap found for 3.14:** because the add-to-cart realistic set was misjudged, codegen dropped the whole add-to-cart form from the checkout chain, including its expected edge sets (zero, negative, very large and empty quantity, all 400 "Please fix the highlighted fields." on the clean app). So checkout.spec.ts has no quantity test and can't catch B14. Proposal pending with the human.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

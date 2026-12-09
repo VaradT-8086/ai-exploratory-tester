@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M6
-Current task: 4.3 README
+Current task: 4.4 Demo + final numbers
 Last updated: 2026-12-09
 
 ## Task status
@@ -55,7 +55,7 @@ Last updated: 2026-12-09
 - [x] 4.0c CI split + promoted specs (added, human decision D4)
 - [x] 4.1 Explore workflow + Pages
 - [x] 4.2 Juice Shop workflow
-- [ ] 4.3 README
+- [x] 4.3 README
 - [ ] 4.4 Demo + final numbers
 - [ ] CHECKPOINT M6
 
@@ -68,6 +68,7 @@ Last updated: 2026-12-09
 - 2026-12-09 — Task 4.0c verify: lint, typecheck, build, `npm test` → **823/823 tests, 56 files**. Each CI job's steps run locally in order: static (lint, typecheck, build, `test:unit` 708 tests) 17 s; integration (`test:int` 115 tests) 95 s; regression (`npm run regression`) 69 s, exit 0, **15 rows, 0 wrong**, the same table as M5. `test:unit` also passes with an empty `PLAYWRIGHT_BROWSERS_PATH` (no browser needed). Promoted Juice Shop specs on a fresh `v20.5.0` container (no LLM): **8 passed**, twice in a row. Workflow YAML parsed with PyYAML; actionlint still to be run by the human.
 - 2026-12-09 — Task 4.1 verify: lint, typecheck, build, `npm test` → **837/837 tests, 58 files**. `explore.yml` parsed with PyYAML and checked: triggers push (`main`) + `workflow_dispatch` (`llm`, `max_llm_calls`); top-level `contents: read`; **exactly one step references a secret**; the deploy job has `pages: write` + `id-token: write`, needs the explore job, and runs only for dispatch runs on `main`; Pages content is uploaded after the publish check. Local dry run of the page-checks-only path (the workflow's commands, bug-zoo `BUGS=all` via startZoo on a free port, output in the scratchpad): explorer exit 0, 59.9 s; publish check: 22 files copied (no traces), 0 hits; traces: 253 files scanned for keys, 0 hits; score 10/10, 0 FP; `_site` holds `index.html`, `results.json` and 20 PNGs, no `.zip`, 0 `/home/`, and the "No form probing in this run: page checks only." banner. The `llm: true` path can only run on GitHub (it needs the secret); actionlint still to be run by the human.
 - 2026-12-09 — Task 4.2 verify: `juice-shop.yml` parsed with PyYAML (trigger `workflow_dispatch` only; one step references the secret; the service image is pinned by tag and digest, ports `3001:3000`). Local dry run of the page-checks-only path with the workflow's commands on a fresh `v20.5.0` container (outputs in the scratchpad): readiness `{"version":"20.5.0"}`; promoted Juice Shop tests **8 passed** (5.3 s); explorer from `/#/login` `--no-forms --no-tests` exit 0, 165 s, 11 pages, 8 issues (all major a11y), 0 LLM calls, 1 request blocked by scope (the GitHub redirect); publish check 12 files copied, 0 hits; traces 3,116 files scanned for keys, 0 hits. actionlint still to be run by the human.
+- 2026-12-09 — Task 4.3 verify: **Quick start on a clean clone** (`git clone` of the repo at `1f49079` into the scratchpad, no `.env`, `GEMINI_API_KEY`/`OPENAI_API_KEY` unset): `npm ci && npx playwright install chromium` exit 0; `npm run zoo &` (port 3000); `npx tsx src/cli.ts http://localhost:3000` → warns "GEMINI_API_KEY is not set; continuing without form probing (--no-forms).", 23 pages, 10 issues (4 critical, 5 major, 1 minor), `report/index.html` + `results.json` + `assets/`, LLM `calls: 0`, exit 1 (fail-on critical, as the README says), 60.0 s; score 10/10, 0 FP. The key line itself was not exercised (no real LLM run). Every number in the README was checked against this file; the test counts were recounted (722 unit, 115 integration). Prettier passes.
 
 ### CHECKPOINT M5 — 2026-12-09 (branch `m5-tests`, not pushed, not merged) — approved 2026-12-09
 - `npm run lint && npm run typecheck && npm run build && npm test`: green, **783/783 tests, 53 files** (FakeProvider or no LLM only).
@@ -498,6 +499,7 @@ Issues in results.json: 10
   - **Report:** a header notice "No form probing in this run: page checks only." when `configSummary.forms.enabled` is false, and a "Blocked by scope: N requests" fact when results.json has `blocked` (validated by the report's schema). Two template tests. On Pages the trace command points at a zip that isn't published; the README says traces are in the Actions artifact.
   - **Human steps before it can run:** make the repo public, set Pages source to "GitHub Actions", add the `GEMINI_API_KEY` secret (only needed for `llm: true`), run actionlint.
 - 2026-12-09 — Task 4.2 — **Juice Shop workflow** (`.github/workflows/juice-shop.yml`, `workflow_dispatch` only). Service container `bkimminich/juice-shop:v20.5.0@sha256:c9fee339…dd09` on `3001:3000` (WORKFLOW says port 3000; 3001 matches `explorer.juice-shop.config.ts`), so **every run gets a fresh container**. Steps: wait until `/rest/admin/application-version` answers `20.5.0`; the promoted `tests/regression/juice-shop` specs (no LLM, before explorer so they see the untouched app); explorer from `http://localhost:3001/#/login` with the storage-state cookies, `--no-forms --no-tests` unless input `llm` is true (then the secret on that one step, config cap `maxLlmCalls: 40`, an LLM cache under `llm-juice-shop-…` keys); the publish check on the report, the cache, the generated specs and the unzipped traces; upload the report, traces and generated specs as an artifact (14 days), plus Playwright's output if a promoted test failed. No Pages deploy (the site is bug-zoo's). The config's header comment now gives the `/#/login` start URL and the pinned tag.
+- 2026-12-09 — Task 4.3 — **README** (NF-10). Sections: pitch, badges (CI, Explore), demo GIF (`docs/demo.gif`, made in 4.4), the live report link (`https://varadt-8086.github.io/ai-exploratory-tester/`, live once the human enables Pages and runs the Explore workflow), Quick start (WORKFLOW's three commands, plus the `--with-deps` note), how it works (Mermaid diagram), what it checks, LLM design, results on bug-zoo (score, cost and time, the adapter comparison worded "same model (Gemini), two API adapters (Gemini native and OpenAI-compatible)", generated tests with the regression-proof table and the B11 test), Juice Shop, CI and the live report, configuration (the repo's config file, flags, exit codes), safety, limitations (13, as listed at planning plus the blocked-redirect status 0), roadmap (`toBeDisabled()`, form setup steps, state isolation, menu click-through, a second vendor and `--smart`), repository layout. Juice Shop numbers are labelled as predating 4.0b/4.0d. No AI attribution anywhere.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

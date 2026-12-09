@@ -318,6 +318,18 @@ Issues in results.json: 10
   - **Cosmetic fix (`718ba71`):** the stop line counted the forms phase as "report 20.4s"; it now shows `forms Xs` separately.
   - **Warm run** (same command, freshly restarted zoo on the same port): **0 calls, 10 cache hits**, no cache-miss lines, same verdicts and issue titles, 11.0 s.
   - `grep` for `AIza…`/`sk-…` and `/home/` in both runs' results.json/index.html and in `.explorer-cache/` (10 files): 0 matches.
+- 2026-12-09 — Task 3.10 (in progress) — Full bug-zoo run, Gemini native (human OK, cap 100). It ran `tsx src/cli.ts` on bug-zoo `BUGS=all` (real 4 s search delay) on fixed port 4173, with `gemini-3.1-flash-lite`, maxRpm 12, `maxLlmCalls: 100` and the repo's `.explorer-cache`.
+  - **Cold:** 63 calls + 2 cache hits (contact's plan and one judge, reused from the single-form run), 108,616 input / 5,944 output tokens, **est. $0.0361**, no retries or 429s. **Wall 539.9 s** (crawl 56.0 s, forms 482.4 s), under the 10 min gate but close. 23 pages, 17 issues, exit 1.
+  - **Score** (`tsx scripts/score.ts <results> bug-zoo/bugs.json`; note that `npm run score` always reads `report/results.json`): **page bugs 10/10, form bugs 3/4, false positives 2.**
+    - B12 found: signup "very long name" (266 characters) → hard-rule crash (500).
+    - B13 found: contact "unicode and emoji" → hard-rule crash (500).
+    - B14 found: add-to-cart "empty quantity" (Added 0 ×), "zero quantity" and "negative quantity" (-5 → "Cart total: -$196.00") → accepted-invalid.
+    - **B11 missed:** the plan had no set with only the password empty. Its edge sets were empty fields (all four → 400 "Name is required."), very long name, unicode, invalid email, password mismatch and whitespace only. Replay with an empty-password set did reproduce B11 in 3.7, so this was the plan's choice of edge cases, not the pipeline.
+    - **FP 1:** checkout "very long address" → wrong-result, quote "Your cart is empty." Cause: the realistic order (Order #1001) empties the seeded cart, so every later checkout set with valid-looking values gets 400 "Your cart is empty." ("unicode in name" too, judged expected). Those edge sets never tested their values. Proposal pending with the human.
+    - **FP 2:** search "whitespace only" → accepted-invalid, quote `/search?q=+++`. A judgement call by the model. Proposal pending with the human.
+  - **Per form:** signup 7 sets (1 unexpected); checkout 6 (1); login 6 (0: demo login "Welcome back, Demo Shopper!", wrong credentials → 401 expected); add-to-cart 6 (3 unexpected, 1 error: "abc" can't be typed into the number field, so replay stopped before submitting); contact 6 (1); search 5 (1).
+  - **Warm** (same command, freshly restarted zoo on the same port): **0 calls, 65 cache hits, 0 cache misses**, same score, wall 159.0 s.
+  - `grep` for keys (`AIza…`/`sk-…`) and `/home/` in both runs' results.json/index.html and in `.explorer-cache/` (73 files): 0 matches. Prompts, bugs.json and expectedNoise are unchanged.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

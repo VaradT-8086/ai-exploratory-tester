@@ -84,3 +84,29 @@ describe('generated signup spec on bug-zoo (real Playwright)', () => {
     }
   }, 180_000);
 });
+
+// In this file (not its own) because every test here creates `.verify-*` folders: files run in
+// parallel, so another file's folders would show up in these "nothing left behind" checks.
+// A test that never ends: the runner is killed by runSpec's timeout while the worker is inside it.
+const HANGING = `import { test } from '@playwright/test';
+test('hangs', async ({ page }) => {
+  await page.setContent('<p>waiting</p>');
+  await new Promise(() => {});
+});
+`;
+
+describe('runSpec timeout (real Playwright)', () => {
+  it('kills the whole run and leaves no temp folder behind, even after the workers shut down', async () => {
+    const verifyDirs = () =>
+      readdirSync(path.join(ROOT, 'generated-tests')).filter((n) => n.startsWith('.verify-'));
+    const run = await runSpec(HANGING, 'hang', {
+      baseURL: 'http://127.0.0.1:9',
+      cwd: ROOT,
+      timeoutMs: 8_000,
+    });
+    expect(run.error).toBe('timed out after 8000 ms');
+    // An orphaned worker used to write error-context.md into the removed folder a moment later.
+    await new Promise((r) => setTimeout(r, 4_000));
+    expect(verifyDirs()).toEqual([]);
+  }, 30_000);
+});

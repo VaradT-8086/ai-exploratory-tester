@@ -1,7 +1,7 @@
 # PROGRESS
 
-Current milestone: M5
-Current task: CHECKPOINT M5
+Current milestone: M6
+Current task: 4.0b Reload on `#/` interaction reset
 Last updated: 2026-12-09
 
 ## Task status
@@ -49,6 +49,9 @@ Last updated: 2026-12-09
 - [x] 3.14 Regression proof (+ Juice Shop)
 - [x] CHECKPOINT M5 (approved 2026-12-09)
 ### Phase 4 — Ship
+- [x] 4.0 Preserve M5 data + fix flaky tests (added in M6 planning)
+- [ ] 4.0b Reload on `#/` interaction reset (added, human decision D1)
+- [ ] 4.0c CI split + promoted specs (added, human decision D4)
 - [ ] 4.1 Explore workflow + Pages
 - [ ] 4.2 Juice Shop workflow
 - [ ] 4.3 README
@@ -57,6 +60,9 @@ Last updated: 2026-12-09
 
 ## Checkpoint results
 <!-- paste score output, timings, costs per checkpoint -->
+### M6 — task log
+- 2026-12-09 — Task 4.0 verify: the fixed test passed **30/30** in a row (`vitest run … -t "catches load-time events"`); lint, typecheck, build, `npm test` → **784/784 tests, 53 files**, about 96 s. No `.verify-*` folder left in `generated-tests/`.
+
 ### CHECKPOINT M5 — 2026-12-09 (branch `m5-tests`, not pushed, not merged) — approved 2026-12-09
 - `npm run lint && npm run typecheck && npm run build && npm test`: green, **783/783 tests, 53 files** (FakeProvider or no LLM only).
 - **Criteria:**
@@ -453,6 +459,10 @@ Issues in results.json: 10
   - **Warm-run tests:** signup **not verified** ("the spec did not run: timed out after 120000 ms"; its 5 remaining tests assert "Email must be unique", 4 of them derived, all dropped with that error), so the cold `signup.spec.ts` was kept on disk (nothing in `pending/` is deleted). Login verified, 5 kept (`realistic`, `invalid email format`, `very long password`, `unicode and emoji`, `whitespace only`), the same 2 derived tests dropped with the same timeout; this **replaced** the cold `login.spec.ts`.
   - **On disk now** (`generated-tests/pending/juice-shop/`): `signup.spec.ts` (cold, 3 tests) and `login.spec.ts` (warm, 5 tests). Run again with the Playwright config (no LLM, storage state set): **8 passed (4.8 s)**.
   - `grep` for `/home/` and key patterns in both runs' results.json/index.html, `generated-tests/pending/` and `.explorer-cache/` → 0. Prompts and bugs.json unchanged against `main`.
+- 2026-12-09 — M6 planning (human decisions) — D1 yes: the interaction reset reloads a `#/` page (task 4.0b). D2 no: asserting `toBeDisabled()` for disabled submit buttons goes to the README roadmap. D3 yes: the Juice Shop specs are promoted to `tests/regression/juice-shop/` with a header saying they come from mixed runs (signup cold, login warm), and run only in `juice-shop.yml`. D4 yes: CI split into jobs (task 4.0c). Pages: a `workflow_dispatch` run with `llm: false` also deploys (on `main`, after the publish guard), as a page-bugs-only report labelled "No form probing in this run"; an `llm: true` run replaces it. Traces stay in the Actions artifact (CI runner paths only), never on Pages. No LLM calls in automatic CI (push/PR). The comparison is always "same model (Gemini), two API adapters (Gemini native and OpenAI-compatible)". The checkpoint adds a full-history scan (key patterns, `/home/`, local-only agent files ever committed) before the repo goes public; any hit → stop, no history rewriting without the human's OK.
+- 2026-12-09 — Task 4.0 (added) — **M5 data preserved:** the clean generation run's results.json (regenerated after the codegen change, the input of the regression proof) lived only in an old session's scratchpad. Copied byte for byte (sha256 `4ad030bd…3ef3`), `grep` for `/home/` and key patterns → 0 and 0. Its `flows` became `tests/regression/bug-zoo/flows.json` (`testFile` pointing at `tests/regression/bug-zoo/`); test names match the 4 pending specs exactly (11/14/8/4). Committed with the specs in 4.0c. A gitignored copy is kept at `report/m5-regen-results.json` for the demo report.
+- 2026-12-09 — Task 4.0 (added) — **`main` was red: flaky fixture test.** CI on `main` after the M5 merge (run 48267187929) and on `m4-agent` failed with a 30 s timeout in `test/integration/checks-fixtures.test.ts` ("catches load-time events…"). Cause: `waitForResponse('/api/on-load')` was registered after `goto(…, 'load')`; when the fetch finished first, the wait never resolved. Fix: the wait starts before `goto` (`Promise.all`), as the click-time wait already did. No timeout changed, nothing weakened.
+- 2026-12-09 — Task 4.0 (added) — **Bug fix: `runSpec` left a temp folder behind on timeout** (found by the gate: `flows.zoo.test.ts` failed on a stale `generated-tests/.verify-O0iiwE` from the Juice Shop warm run, whose signup verify hit the 120 s timeout). `SIGKILL` reached only the Playwright runner; its worker shut down later and wrote `error-context.md` into the folder `finally` had already removed. Fix (`src/flows/verify.ts`): the CLI runs in its own process group (`detached: true`), a timeout kills the whole group, and so does explorer exiting first (a detached group gets no Ctrl-C from the terminal). New test in `flows.zoo.test.ts` (a spec that hangs, 8 s timeout, then 4 s wait → no `.verify-*` folder): fails on the old code (`.verify-g70a42` left with `results/hang-hangs/error-context.md`), passes with the fix. It lives in that file because test files run in parallel and every test there creates `.verify-*` folders. The stale folder was moved to the scratchpad; the two made by the old-code checks were removed.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -87,6 +87,15 @@ function playwrightCli(cwd: string): string {
   return path.join(path.dirname(require.resolve('@playwright/test/package.json')), 'cli.js');
 }
 
+/** Kill a child started with `detached: true` and everything in its process group. */
+function killGroup(child: ChildProcess): void {
+  try {
+    if (child.pid !== undefined) process.kill(-child.pid, 'SIGKILL');
+  } catch {
+    child.kill('SIGKILL'); // the group is already gone, or no process groups (Windows)
+  }
+}
+
 /**
  * Runs a spec once with the generated-tests config and the JSON reporter, from a fresh temporary
  * folder under `generated-tests/` that is removed afterwards. No other file is touched.
@@ -116,7 +125,9 @@ export async function runSpec(code: string, name: string, opts: VerifyOptions): 
     ];
     const out = await new Promise<{ stdout: string; stderr: string; timedOut: boolean }>(
       (resolve) => {
-        const child = spawn(process.execPath, args, { cwd: opts.cwd, env });
+        // Its own process group, so a timeout kills Playwright's workers too: killing only the
+        // runner left a worker that wrote into the temp folder after it had been removed.
+        const child = spawn(process.execPath, args, { cwd: opts.cwd, env, detached: true });
         let stdout = '';
         let stderr = '';
         let timedOut = false;
@@ -124,14 +135,21 @@ export async function runSpec(code: string, name: string, opts: VerifyOptions): 
         child.stderr.on('data', (d: Buffer) => (stderr += d.toString()));
         const timer = setTimeout(() => {
           timedOut = true;
-          child.kill('SIGKILL');
+          killGroup(child);
         }, opts.timeoutMs ?? VERIFY_TIMEOUT_MS);
-        child.on('close', () => {
+        // A detached group gets no Ctrl-C from the terminal: take it down if explorer exits first.
+        const onExit = () => killGroup(child);
+        process.once('exit', onExit);
+        const done = () => {
           clearTimeout(timer);
+          process.off('exit', onExit);
+        };
+        child.on('close', () => {
+          done();
           resolve({ stdout, stderr, timedOut });
         });
         child.on('error', (err) => {
-          clearTimeout(timer);
+          done();
           resolve({ stdout, stderr: err.message, timedOut });
         });
       },

@@ -33,8 +33,12 @@ describe('attach (real Chromium)', () => {
     try {
       const page = await context.newPage();
       const events = attach(page);
-      await page.goto(site.url, { waitUntil: 'load' });
-      await page.waitForResponse((r) => r.url().endsWith('/api/on-load'));
+      // Wait for the load-time fetch from before goto: it can finish before 'load' resolves,
+      // and a wait registered afterwards would then never see it.
+      await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith('/api/on-load')),
+        page.goto(site.url, { waitUntil: 'load' }),
+      ]);
 
       setCurrentAction(page, 'button: Load more');
       await Promise.all([

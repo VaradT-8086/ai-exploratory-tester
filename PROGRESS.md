@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M6
-Current task: 4.2 Juice Shop workflow
+Current task: 4.3 README
 Last updated: 2026-12-09
 
 ## Task status
@@ -54,7 +54,7 @@ Last updated: 2026-12-09
 - [x] 4.0d Block off-scope hosts in the browser for local-only scopes (added, human decision)
 - [x] 4.0c CI split + promoted specs (added, human decision D4)
 - [x] 4.1 Explore workflow + Pages
-- [ ] 4.2 Juice Shop workflow
+- [x] 4.2 Juice Shop workflow
 - [ ] 4.3 README
 - [ ] 4.4 Demo + final numbers
 - [ ] CHECKPOINT M6
@@ -67,6 +67,7 @@ Last updated: 2026-12-09
 - 2026-12-09 — Task 4.0d verify: lint, typecheck, build, `npm test` → **817/817 tests, 55 files**. bug-zoo after vs the 4.0b run (`--no-forms --no-tests`, `BUGS=all`, startZoo, 0 LLM calls): **23 → 23 pages, identical lists; 10 → 10 issues, identical** except the `/search` time (4031 vs 4029 ms); score 10/10, 0 FP; blocking active (logged once), **0 blocked requests**, no `blocked` field in results.json. Juice Shop (fresh `v20.5.0` container per run, 0 LLM calls (`--no-forms`)): see the 4.0d entry.
 - 2026-12-09 — Task 4.0c verify: lint, typecheck, build, `npm test` → **823/823 tests, 56 files**. Each CI job's steps run locally in order: static (lint, typecheck, build, `test:unit` 708 tests) 17 s; integration (`test:int` 115 tests) 95 s; regression (`npm run regression`) 69 s, exit 0, **15 rows, 0 wrong**, the same table as M5. `test:unit` also passes with an empty `PLAYWRIGHT_BROWSERS_PATH` (no browser needed). Promoted Juice Shop specs on a fresh `v20.5.0` container (no LLM): **8 passed**, twice in a row. Workflow YAML parsed with PyYAML; actionlint still to be run by the human.
 - 2026-12-09 — Task 4.1 verify: lint, typecheck, build, `npm test` → **837/837 tests, 58 files**. `explore.yml` parsed with PyYAML and checked: triggers push (`main`) + `workflow_dispatch` (`llm`, `max_llm_calls`); top-level `contents: read`; **exactly one step references a secret**; the deploy job has `pages: write` + `id-token: write`, needs the explore job, and runs only for dispatch runs on `main`; Pages content is uploaded after the publish check. Local dry run of the page-checks-only path (the workflow's commands, bug-zoo `BUGS=all` via startZoo on a free port, output in the scratchpad): explorer exit 0, 59.9 s; publish check: 22 files copied (no traces), 0 hits; traces: 253 files scanned for keys, 0 hits; score 10/10, 0 FP; `_site` holds `index.html`, `results.json` and 20 PNGs, no `.zip`, 0 `/home/`, and the "No form probing in this run: page checks only." banner. The `llm: true` path can only run on GitHub (it needs the secret); actionlint still to be run by the human.
+- 2026-12-09 — Task 4.2 verify: `juice-shop.yml` parsed with PyYAML (trigger `workflow_dispatch` only; one step references the secret; the service image is pinned by tag and digest, ports `3001:3000`). Local dry run of the page-checks-only path with the workflow's commands on a fresh `v20.5.0` container (outputs in the scratchpad): readiness `{"version":"20.5.0"}`; promoted Juice Shop tests **8 passed** (5.3 s); explorer from `/#/login` `--no-forms --no-tests` exit 0, 165 s, 11 pages, 8 issues (all major a11y), 0 LLM calls, 1 request blocked by scope (the GitHub redirect); publish check 12 files copied, 0 hits; traces 3,116 files scanned for keys, 0 hits. actionlint still to be run by the human.
 
 ### CHECKPOINT M5 — 2026-12-09 (branch `m5-tests`, not pushed, not merged) — approved 2026-12-09
 - `npm run lint && npm run typecheck && npm run build && npm test`: green, **783/783 tests, 53 files** (FakeProvider or no LLM only).
@@ -496,6 +497,7 @@ Issues in results.json: 10
   - **Artifacts:** `report/` with traces (`actions/upload-artifact@v7`, 14 days; traces contain the runner's own paths only). Pages: `actions/upload-pages-artifact@v5` + `actions/deploy-pages@v5` in a separate deploy job (`pages: write`, `id-token: write`, environment `github-pages`, concurrency `pages`). The score goes to the step summary in a code block.
   - **Report:** a header notice "No form probing in this run: page checks only." when `configSummary.forms.enabled` is false, and a "Blocked by scope: N requests" fact when results.json has `blocked` (validated by the report's schema). Two template tests. On Pages the trace command points at a zip that isn't published; the README says traces are in the Actions artifact.
   - **Human steps before it can run:** make the repo public, set Pages source to "GitHub Actions", add the `GEMINI_API_KEY` secret (only needed for `llm: true`), run actionlint.
+- 2026-12-09 — Task 4.2 — **Juice Shop workflow** (`.github/workflows/juice-shop.yml`, `workflow_dispatch` only). Service container `bkimminich/juice-shop:v20.5.0@sha256:c9fee339…dd09` on `3001:3000` (WORKFLOW says port 3000; 3001 matches `explorer.juice-shop.config.ts`), so **every run gets a fresh container**. Steps: wait until `/rest/admin/application-version` answers `20.5.0`; the promoted `tests/regression/juice-shop` specs (no LLM, before explorer so they see the untouched app); explorer from `http://localhost:3001/#/login` with the storage-state cookies, `--no-forms --no-tests` unless input `llm` is true (then the secret on that one step, config cap `maxLlmCalls: 40`, an LLM cache under `llm-juice-shop-…` keys); the publish check on the report, the cache, the generated specs and the unzipped traces; upload the report, traces and generated specs as an artifact (14 days), plus Playwright's output if a promoted test failed. No Pages deploy (the site is bug-zoo's). The config's header comment now gives the `/#/login` start URL and the pinned tag.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

@@ -1,6 +1,8 @@
 // OWASP Juice Shop in local Docker (Task 3.14):
-//   docker run -d --rm --name juice-shop -p 3001:3000 bkimminich/juice-shop:<tag>
-//   npx explorer http://localhost:3001 --config explorer.juice-shop.config.ts
+//   docker run -d --rm --name juice-shop -p 3001:3000 bkimminich/juice-shop:v20.5.0
+//   npx tsx src/cli.ts "http://localhost:3001/#/login" --config explorer.juice-shop.config.ts
+// Start at /#/login: the login and register forms aren't reachable from / (the account menu's
+// "Login" is a button two clicks deep). .github/workflows/juice-shop.yml runs exactly this.
 // The storage state holds the two cookies Juice Shop sets when its welcome dialog and cookie
 // banner are dismissed, so the crawler, the MCP browser and the generated tests never see them.
 import { defineConfig } from './src/index.js';

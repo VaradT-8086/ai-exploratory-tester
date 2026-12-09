@@ -1,0 +1,149 @@
+name: Juice Shop
+
+# Manual only. A fresh OWASP Juice Shop container (pinned by tag and digest) for every run:
+# 1. the promoted Juice Shop tests (tests/regression/juice-shop, mixed runs, no LLM);
+# 2. explorer from /#/login with the storage-state cookies that dismiss the welcome dialog and the
+#    cookie banner; page checks only unless llm = true, which probes the signup and login forms with
+#    the GEMINI_API_KEY secret (config cap: 40 calls; a cold run used 23).
+# Nothing is deployed: the report, the traces and any generated specs are a build artifact, after the
+# same publish check as the explore workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      llm:
+        description: 'Probe the signup and login forms with Gemini (GEMINI_API_KEY secret; ~25 requests)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: juice-shop
+  cancel-in-progress: false
+
+jobs:
+  juice-shop:
+    name: Explore OWASP Juice Shop
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      juice-shop:
+        image: bkimminich/juice-shop:v20.5.0@sha256:c9fee339f833aafdcd7da115c9b99409f2766de5e2882f0267838efafbfedd09
+        ports:
+          - 3001:3000
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Wait for Juice Shop
+        run: |
+          for i in $(seq 90); do
+            v=$(curl -sf http://localhost:3001/rest/admin/application-version || true)
+            case "$v" in *'"20.5.0"'*) echo "$v"; exit 0 ;; esac
+            sleep 2
+          done
+          echo "Juice Shop did not answer with version 20.5.0"
+          exit 1
+
+      # Before explorer, so they run on the untouched container.
+      - name: Promoted Juice Shop tests (no LLM)
+        env:
+          EXPLORER_BASE_URL: http://localhost:3001
+          EXPLORER_TEST_DIR: ../tests/regression/juice-shop
+          EXPLORER_STORAGE_STATE: ${{ github.workspace }}/examples/juice-shop.storage.json
+          EXPLORER_OUTPUT_DIR: ${{ github.workspace }}/test-results/juice-shop
+        run: npx playwright test --config generated-tests/playwright.config.ts
+
+      - name: Restore LLM cache
+        if: inputs.llm
+        uses: actions/cache/restore@v6
+        with:
+          path: .explorer-cache
+          key: llm-juice-shop-${{ hashFiles('src/agent/prompts/**') }}-${{ github.run_id }}
+          restore-keys: |
+            llm-juice-shop-${{ hashFiles('src/agent/prompts/**') }}-
+            llm-juice-shop-
+
+      - name: Explore (page checks only)
+        if: ${{ !inputs.llm }}
+        run: npx tsx src/cli.ts "http://localhost:3001/#/login" --config explorer.juice-shop.config.ts --no-forms --no-tests --fail-on none
+
+      # The only step that sees the key; the publish check runs here so it can look for its value.
+      - name: Explore with form probing, then check the outputs
+        id: llm
+        if: inputs.llm
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          extra=""
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::warning::The GEMINI_API_KEY secret is not set: running without form probing."
+            extra="--no-forms"
+          fi
+          npx tsx src/cli.ts "http://localhost:3001/#/login" --config explorer.juice-shop.config.ts --fail-on none $extra
+          npx tsx scripts/publish-check.ts report "$RUNNER_TEMP/site"
+          if [ -d .explorer-cache ]; then npx tsx scripts/publish-check.ts --keys-only .explorer-cache; fi
+          if [ -d generated-tests/pending/juice-shop ]; then npx tsx scripts/publish-check.ts --keys-only generated-tests/pending/juice-shop; fi
+          mkdir -p "$RUNNER_TEMP/traces"
+          for z in report/assets/*.zip; do
+            [ -e "$z" ] || continue
+            unzip -q "$z" -d "$RUNNER_TEMP/traces/$(basename "$z" .zip)"
+          done
+          npx tsx scripts/publish-check.ts --keys-only "$RUNNER_TEMP/traces"
+
+      - name: Check the outputs
+        if: ${{ !inputs.llm }}
+        run: |
+          npx tsx scripts/publish-check.ts report "$RUNNER_TEMP/site"
+          mkdir -p "$RUNNER_TEMP/traces"
+          for z in report/assets/*.zip; do
+            [ -e "$z" ] || continue
+            unzip -q "$z" -d "$RUNNER_TEMP/traces/$(basename "$z" .zip)"
+          done
+          npx tsx scripts/publish-check.ts --keys-only "$RUNNER_TEMP/traces"
+
+      - name: Save LLM cache
+        if: always() && steps.llm.outcome == 'success'
+        uses: actions/cache/save@v6
+        with:
+          path: .explorer-cache
+          key: llm-juice-shop-${{ hashFiles('src/agent/prompts/**') }}-${{ github.run_id }}
+
+      - name: Upload report, traces and generated specs
+        uses: actions/upload-artifact@v7
+        with:
+          name: juice-shop-report
+          path: |
+            report/
+            generated-tests/pending/juice-shop/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Playwright's own output (screenshots, error context) only when a promoted test failed.
+      - name: Upload failed test output
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: juice-shop-test-results
+          path: test-results/juice-shop/
+          if-no-files-found: ignore
+          retention-days: 14

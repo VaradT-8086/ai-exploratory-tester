@@ -47,7 +47,7 @@ Last updated: 2026-12-09
 - [x] 3.12 Codegen
 - [x] 3.13 Verify + write
 - [x] 3.14 Regression proof (+ Juice Shop)
-- [ ] CHECKPOINT M5
+- [x] CHECKPOINT M5 (approved 2026-12-09)
 ### Phase 4 — Ship
 - [ ] 4.1 Explore workflow + Pages
 - [ ] 4.2 Juice Shop workflow
@@ -57,19 +57,22 @@ Last updated: 2026-12-09
 
 ## Checkpoint results
 <!-- paste score output, timings, costs per checkpoint -->
-### CHECKPOINT M5 — 2026-12-09 (branch `m5-tests`, not pushed, not merged) — awaiting approval
+### CHECKPOINT M5 — 2026-12-09 (branch `m5-tests`, not pushed, not merged) — approved 2026-12-09
 - `npm run lint && npm run typecheck && npm run build && npm test`: green, **783/783 tests, 53 files** (FakeProvider or no LLM only).
 - **Criteria:**
   - Signup and checkout tests generated and verified for bug-zoo: **✓** clean run (`BUGS=none`): 4 flows verified, **37 tests, 0 dropped**: signup 11 (7 from sets, 4 derived), checkout 14 (incl. 4 standalone add-to-cart quantity tests), login 8, search 4. Warm re-run: 0 calls, 66 cache hits.
   - Regression proof: **✓ 15 rows, 0 wrong** (`scripts/regression-proof.ts`, 66.6 s): every spec passes on the clean app twice in a row and with the unrelated B01. B11 → the derived empty-password test fails (**caught by a derived regression test, not found by probing; the M4 score stays 3/4**). B12 → the probed long-name test fails. B14 → zero and negative quantity tests fail (also "empty quantity" and a knock-on "very long address" failure from the shared cart; see known limitations). Deviation from the WORKFLOW wording: a bug row needs the *related* test to fail, not every test in the spec.
   - At least 2 tests generated for Juice Shop: **✓** cold run: signup 3 + login 4 verified (2 derived login tests dropped: disabled Login button → 30 s timeout). On disk: 8 tests, 8 passed on a re-run.
-  - Merge M4–M5 to `main`: **not done**: waiting for approval (planned deviation 9).
+  - Merge M4–M5 to `main`: **not done by me**: approved; the human merges and pushes (planned deviation 9).
 - **Not met:** the Juice Shop warm re-run made **20 requests, 4 cache hits** (not 0), because the cold run changed Juice Shop's data (registered emails), which changed the signup evidence and then the login form's MCP refs. bug-zoo's warm run is 0 calls.
 - **LLM use today:** about 220 of 500 flash-lite requests (bug-zoo clean 22, Juice Shop cold 23, Juice Shop warm 20; the first Juice Shop run 0).
 - **Juice Shop:** `bkimminich/juice-shop:v20.5.0`, start URL `/#/login`, overlays dismissed by storage-state cookies. Cold 514.7 s (under the 10-minute gate); warm 610.5 s (over it, because the unverified signup spec ran into the 120 s verify timeout twice).
 - **Crawler deviations in M5:** `#/` routes kept by `normalise` and `patternOf`; one interaction per role + name per page. bug-zoo: same 23 pages, page bugs 10/10, 0 false positives before and after.
 - **Known limitations (README):** tests aren't isolated on apps with server-side shared state (bug-zoo cart, Juice Shop users); the interaction reset doesn't reload a `#/` page (M6 candidate fix); warm runs are cache-only only if the app's state is reset; Juice Shop needs the `/#/login` start URL; forms with a submit button disabled for invalid input give no tests for those sets (judged error) and drop derived tests (timeout).
-
+- **Approval notes (human, 2026-12-09):** approved as reported. The human merges and pushes; I don't.
+  - The Juice Shop warm re-run spent **20 unplanned requests** (expected 0). **Rule from now on: any real LLM run that exceeds its expected request count must stop and ask** before going on.
+  - The Juice Shop specs on disk are **mixed**: `signup.spec.ts` from the cold run (3 tests), `login.spec.ts` from the warm run (5 tests). Both pass together, **8/8**.
+  - The Juice Shop "unicode and emoji" login crash (browser `fetch` refusing a non-ISO-8859-1 header value for `user😊@example.com`) is **unverified**: not checked whether it is a real Juice Shop bug.
 
 ### CHECKPOINT M2 — 2026-12-08 (branch `m2-checks`, not pushed)
 - `npm run lint && npm run typecheck && npm test` (+ `npm run build`): green, **482/482 tests, 27 files, 0 skipped**, about 75 s. New in M2: checks/attach 7, checks/checks 43, checks/links 20, checks/evidence 14, store/severity 27, store/group 23, store/store 9, scripts/score 17, checks-fixtures 3 (real Chromium + axe), checks.zoo 2 (whole run on bug-zoo); plus 1 queue, 2 CLI/config, 3 run tests, and the crawl fixture test's hook-order/log-format checks.

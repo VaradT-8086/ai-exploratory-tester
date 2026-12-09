@@ -11,6 +11,7 @@ h4{margin:12px 0 4px;font-size:13px}
 section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:0 0 16px;min-width:0}
 .top{margin-bottom:16px}.base{margin:0 0 8px}
 .facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0}.facts dt{color:var(--muted);font-size:12px}.facts dd{margin:0;font-weight:600}
+.notice{margin:12px 0 0;padding:8px 12px;border-left:4px solid var(--muted);background:rgba(127,127,127,.12)}
 .muted{color:var(--muted)}.empty{color:var(--muted);font-style:italic;margin:0}
 .cards{display:flex;flex-wrap:wrap;gap:10px}.cards.types{margin-top:10px}
 .card{display:flex;flex-direction:column;align-items:flex-start;min-width:110px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font:inherit;color:inherit;text-align:left}

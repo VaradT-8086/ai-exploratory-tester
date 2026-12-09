@@ -118,10 +118,16 @@ function header(r: RunResult): string {
     ['Pages', String(r.pages.length)],
     ['LLM', llm],
   ];
+  if (r.blocked?.length) facts.push(['Blocked by scope', plural(r.blocked.length, 'request')]);
+  // A run with --no-forms (or without an API key) is a page-checks-only report: say so up front.
+  const notice =
+    cfg(r, 'forms', 'enabled') === false
+      ? '\n<p class="notice">No form probing in this run: page checks only.</p>'
+      : '';
   return `<header class="top">
 <h1>Exploratory test report</h1>
 <p class="base"><code>${esc(r.baseURL)}</code> <span class="pill stop-${esc(r.stopReason)}">stop: ${esc(r.stopReason)}</span></p>
-<dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+<dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${notice}
 </header>`;
 }
 

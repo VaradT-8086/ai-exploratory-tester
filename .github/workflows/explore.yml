@@ -1,0 +1,172 @@
+name: Explore
+
+# Runs explorer on bug-zoo (BUGS=all) and publishes the report.
+# - push to main: page checks only. This workflow never calls an LLM on its own.
+# - Run workflow (workflow_dispatch) with llm = false: page checks only, and the report goes to
+#   GitHub Pages (from main), labelled "No form probing in this run".
+# - Run workflow with llm = true: form probing with Gemini through the GEMINI_API_KEY secret,
+#   capped by max_llm_calls (at most 80), with the LLM cache restored and saved. The report replaces
+#   the one on Pages. A cold cache costs about 63-65 requests of the free tier's 500 a day.
+# Pages gets only index.html, results.json and screenshots, after scripts/publish-check.ts finds no
+# key and no absolute path in them. Traces stay in the Actions artifact (they hold runner paths).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      llm:
+        description: 'Probe forms with Gemini (GEMINI_API_KEY secret; ~65 requests on a cold cache)'
+        type: boolean
+        default: false
+      max_llm_calls:
+        description: 'Hard cap on LLM calls for this run (1-80)'
+        type: string
+        default: '70'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: explore-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  LLM: ${{ github.event_name == 'workflow_dispatch' && inputs.llm }}
+  PUBLISH: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
+
+jobs:
+  explore:
+    name: Explore bug-zoo
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Cache entries can't be overwritten, so each run saves under its own key and restores the
+      # newest entry for the same prompts and bug-zoo.
+      - name: Restore LLM cache
+        if: env.LLM == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: .explorer-cache
+          key: llm-${{ hashFiles('src/agent/prompts/**', 'bug-zoo/**') }}-${{ github.run_id }}
+          restore-keys: |
+            llm-${{ hashFiles('src/agent/prompts/**', 'bug-zoo/**') }}-
+            llm-
+
+      - name: Start bug-zoo
+        run: |
+          BUGS=all PORT=3000 npm run zoo > zoo.log 2>&1 &
+          for i in $(seq 60); do
+            curl -sf http://localhost:3000/ > /dev/null && exit 0
+            sleep 1
+          done
+          cat zoo.log
+          exit 1
+
+      - name: Explore (page checks only)
+        if: env.LLM != 'true'
+        run: npx tsx src/cli.ts http://localhost:3000 --config explorer.ci.config.ts --no-forms --no-tests --fail-on none
+
+      # The only step that sees the key. The publish check runs here too, so it can look for the
+      # key's exact value (pattern checks alone can't find every key format).
+      - name: Explore with form probing, then check what will be published
+        id: llm
+        if: env.LLM == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EXPLORER_MAX_LLM_CALLS: ${{ inputs.max_llm_calls }}
+        run: |
+          extra=""
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::warning::The GEMINI_API_KEY secret is not set: running without form probing."
+            extra="--no-forms"
+          fi
+          npx tsx src/cli.ts http://localhost:3000 --config explorer.ci.config.ts --no-tests --fail-on none $extra
+          npx tsx scripts/publish-check.ts report _site
+          if [ -d .explorer-cache ]; then npx tsx scripts/publish-check.ts --keys-only .explorer-cache; fi
+          mkdir -p "$RUNNER_TEMP/traces"
+          for z in report/assets/*.zip; do
+            [ -e "$z" ] || continue
+            unzip -q "$z" -d "$RUNNER_TEMP/traces/$(basename "$z" .zip)"
+          done
+          npx tsx scripts/publish-check.ts --keys-only "$RUNNER_TEMP/traces"
+
+      - name: Check what will be published
+        if: env.LLM != 'true'
+        run: |
+          npx tsx scripts/publish-check.ts report _site
+          mkdir -p "$RUNNER_TEMP/traces"
+          for z in report/assets/*.zip; do
+            [ -e "$z" ] || continue
+            unzip -q "$z" -d "$RUNNER_TEMP/traces/$(basename "$z" .zip)"
+          done
+          npx tsx scripts/publish-check.ts --keys-only "$RUNNER_TEMP/traces"
+
+      - name: Score against the answer key
+        run: |
+          {
+            echo '```'
+            npx tsx scripts/score.ts report/results.json bug-zoo/bugs.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Only after the key scan above passed (the cache holds prompts and replies, never the key).
+      - name: Save LLM cache
+        if: always() && steps.llm.outcome == 'success'
+        uses: actions/cache/save@v6
+        with:
+          path: .explorer-cache
+          key: llm-${{ hashFiles('src/agent/prompts/**', 'bug-zoo/**') }}-${{ github.run_id }}
+
+      - name: Upload report (with traces)
+        uses: actions/upload-artifact@v7
+        with:
+          name: explore-report
+          path: report/
+          retention-days: 14
+
+      - name: Upload Pages content
+        if: env.PUBLISH == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site/
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: explore
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

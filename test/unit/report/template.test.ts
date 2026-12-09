@@ -79,6 +79,30 @@ describe('renderReport', () => {
     expect(html).toContain('&lt;script&gt;window.__xss = 1&lt;/script&gt;&quot;&#39;&amp;');
   });
 
+  it('labels a run without form probing, and only such a run', () => {
+    const notice = 'No form probing in this run: page checks only.';
+    const off = fixtureResult();
+    off.configSummary = { ...off.configSummary, forms: { enabled: false, maxForms: 10 } };
+    expect(render('report', off)).toContain(`<p class="notice">${notice}</p>`);
+    const on = fixtureResult();
+    on.configSummary = { ...on.configSummary, forms: { enabled: true, maxForms: 10 } };
+    expect(render('report', on)).not.toContain(notice);
+  });
+
+  it('shows how many requests were blocked by scope, when any were', () => {
+    const r = fixtureResult();
+    expect(render('report', r)).not.toContain('Blocked by scope');
+    r.blocked = [
+      {
+        pageId: 'p',
+        url: 'https://github.com/x',
+        resourceType: 'document',
+        reason: 'blocked by scope',
+      },
+    ];
+    expect(render('report', r)).toContain('<dt>Blocked by scope</dt><dd>1 request</dd>');
+  });
+
   it('inlines the whole result as JSON that round-trips, with no </script> inside', () => {
     const r = fixtureResult();
     const block = dataBlock(render('report', r));

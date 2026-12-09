@@ -41,6 +41,7 @@ const Results = z.looseObject({
   flows: z.array(z.unknown()),
   llm: z.looseObject({ calls: z.number(), cacheHits: z.number(), estCostUsd: z.number() }),
   stopReason: z.string(),
+  blocked: z.array(z.looseObject({ url: z.string() })).optional(),
 });
 
 /**

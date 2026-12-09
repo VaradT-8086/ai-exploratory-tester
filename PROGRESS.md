@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M4
-Current task: 3.10
+Current task: CHECKPOINT M4 (waiting for approval)
 Last updated: 2026-12-09
 
 ## Task status
@@ -41,7 +41,7 @@ Last updated: 2026-12-09
 - [x] 3.7 Replay
 - [x] 3.8 Evidence + judge
 - [x] 3.9 Orchestrator wiring
-- [ ] 3.10 Provider gate
+- [x] 3.10 Provider gate
 - [ ] CHECKPOINT M4
 - [ ] 3.11 Flow labelling
 - [ ] 3.12 Codegen
@@ -161,6 +161,31 @@ Issues in results.json: 10
 - **Offline check** (Playwright on `file://…/report/index.html`): **0** non-file requests, **0** console errors, **10/10** screenshot thumbnails decoded, the critical card shows 4 rows, the `/cart` tree node filters to 1 row, the lightbox opens and Esc closes it, trace command `npx playwright show-trace report/assets/<pageId>.zip` (the zip exists).
 - **Published-output checks:** `grep -c "/home/"` → **0** for both `report/results.json` and `report/index.html`; `grep -cE "AIza|sk-"` → **0** for both.
 - `docs/report.png`: viewport screenshot at 1280×900 with the first critical issue expanded (screenshot thumbnail and trace command visible). It shows only `http://localhost:<port>`. Regenerated after the screenshot fix: the thumbnail no longer shows the "More" dropdown open.
+
+### CHECKPOINT M4 — 2026-12-09 (branch `m4-agent`, not pushed)
+- `npm run lint && npm run typecheck && npm run build && npm test`: green, **683/683 tests, 47 files**, about 90 s. Every test uses FakeProvider or no LLM; real providers are refused under Vitest.
+- **Final Gemini run** (default provider, bug-zoo `BUGS=all` after the cart re-seed, port 4173, results in `report/`): `npm run score` → **page bugs 10/10, form bugs 3/4 (B12, B13, B14; B11 missed), false positives 1** (search "whitespace only"). One more misjudgement is hidden from the score: add-to-cart "realistic" → wrong-result ("Cart total: $98.00" is correct, because the seeded item was already in the cart); B14's answer-key entry matches every form-unexpected issue on `/products/`, so it isn't counted. **The honest count is 2 false positives.** 23 pages, 17 issues. That run used the warm cache: 10 new calls, 55 cache hits, est. $0.0037, 181.1 s.
+- **Gates:**
+  - ≥ 3/4 form bugs with the default provider: **3/4 ✓**.
+  - Cold-run cost ≤ $0.50: **$0.0361** (Gemini, first full run) and **$0.0366** (OpenAI-compatible) ✓.
+  - Warm run 0 LLM calls: **0 calls, 65 cache hits, 0 misses** (Gemini, restarted zoo on the same port) ✓.
+  - Full run ≤ 10 min: **539.9 s** cold (Gemini) and **478.7 s** cold (OpenAI-compatible) ✓, but close (about 63–65 calls at 12 RPM, plus up to 2 s of evidence wait for each of about 37 submissions).
+- **Provider gate table: same model (gemini-3.1-flash-lite), two adapters.** It compares two adapters (the native Gemini SDK and the OpenAI SDK pointed at Gemini's OpenAI-compatible endpoint), not two vendors: there is no OpenAI key.
+
+  | | Gemini native (`@google/genai`) | OpenAI adapter → Gemini endpoint |
+  |---|---|---|
+  | Form bugs found | 3/4 (B12, B13, B14) | 3/4 (B12, B13, B14) |
+  | False positives (score / honest) | 1 / 2 | 1 / 2 |
+  | Requests (cold) | 63 + 2 cache hits ¹ | 65 |
+  | Tokens in / out (cold) | 108,616 / 5,944 ¹ | 109,886 / 6,106 |
+  | Est. cost (cold) | $0.0361 ¹ | $0.0366 |
+  | Wall time (cold, full run) | 539.9 s ¹ | 478.7 s |
+
+  ¹ The Gemini cold numbers come from its first full run, on the zoo **before** the cart re-seed. Its findings (form bugs, false positives) come from the re-run on the re-seeded zoo, the same zoo version as the OpenAI-adapter run. The two adapters produced **identical plans and identical verdicts for all 36 input sets** on that zoo. The wall-time difference is endpoint latency, not work done. **Decision: Gemini native stays the default** (the other adapter found no more bugs).
+- **`gemini-3.8-flash` re-check** (`smartJudgeModel`, one call, no retry): **504 DEADLINE_EXCEEDED after 58 s**, the same as at the 3.1 smoke test. The ID exists (`models.get` succeeded at 3.1), but the model has answered none of 5 attempts. `--smart` is unverified; the choice is with the human.
+- **Requests used today** (all on the free tier): flash-lite 151 of 500 (smoke 3, single-form 10, full Gemini 63, Gemini re-run 10, OpenAI-adapter 65); gemini-3.8-flash 5 of 20 (smoke 4, re-check 1).
+- **Secrets and paths:** `grep` for `AIza…`/`sk-…` and `/home/` in `report/results.json`, `report/index.html`, the OpenAI-adapter run's results.json/index.html and `.explorer-cache/` (148 files) → 0. `git grep` for key patterns → 0.
+- **Answer key and prompts:** bugs.json, expectedNoise and the v1 prompts are unchanged since they were written. One post-run change to bug-zoo, listed below.
 
 ## Decisions & deviations
 <!-- date — what changed — why -->
@@ -330,6 +355,10 @@ Issues in results.json: 10
   - **Per form:** signup 7 sets (1 unexpected); checkout 6 (1); login 6 (0: demo login "Welcome back, Demo Shopper!", wrong credentials → 401 expected); add-to-cart 6 (3 unexpected, 1 error: "abc" can't be typed into the number field, so replay stopped before submitting); contact 6 (1); search 5 (1).
   - **Warm** (same command, freshly restarted zoo on the same port): **0 calls, 65 cache hits, 0 cache misses**, same score, wall 159.0 s.
   - `grep` for keys (`AIza…`/`sk-…`) and `/home/` in both runs' results.json/index.html and in `.explorer-cache/` (73 files): 0 matches. Prompts, bugs.json and expectedNoise are unchanged.
+- 2026-12-09 — Task 3.10 — **Post-run change (human OK): bug-zoo re-seeds the cart after an order** (`1a1c7d0`). Reason: in the first full run, the realistic checkout used up the single seeded item, so every later checkout set with otherwise valid values got 400 "Your cart is empty." and never tested its values (2 of 6 sets); one was judged wrong-result (a false positive). Now a placed order puts the seeded item back. bugs.json and expectedNoise are untouched; the zoo test now checks the cart after an order. **Score before** (first full Gemini run): form bugs 3/4, false positives 2 (checkout "very long address", search "whitespace only"). **Score after** (Gemini re-run, `report/`): form bugs 3/4, false positives 1 by the score script (search). Checkout edge sets now give real results ("Order #1002 confirmed", validation errors). Side effect: add-to-cart, probed after checkout, now starts with the seeded item, and the judge called the correct "Cart total: $98.00" wrong-result. B14's broad match hides it in the score, so the honest count stays at 2.
+- 2026-12-09 — Task 3.10 — **Known limitation (for M5 and real apps such as Juice Shop):** the probe doesn't set up state a form needs: a non-empty cart for checkout, a logged-in user for account forms, an existing record to edit. Each set starts from whatever state the earlier sets and forms left behind, and the judge sees only the evidence after the submit, not the state before it (hence the $98.00 misjudgement). Possible fixes later: setup steps per form (for example replaying the add-to-cart template before checkout), `auth.storageState` for logins, and a "before submit" excerpt in the judge's evidence (which would need judge.v2).
+- 2026-12-09 — Task 3.10 — **Known results for the README** (no prompt changes, human decision): (1) **B11 missed**: plan.v1's signup edge sets cover "empty fields" (all four empty → 400 "Name is required.") but not "password empty on its own". Replay reproduces B11 when such a set exists (3.7 Verify), so the miss is the model's choice of edge cases. (2) **Search "whitespace only" → accepted-invalid** is a false positive: the judge treats a results page for `q=+++` as accepting invalid input. (3) The add-to-cart "realistic" misjudgement above.
+- 2026-12-09 — Task 3.10 — `npm run score` always reads `report/results.json`; to score another run, use `npx tsx scripts/score.ts <results.json> bug-zoo/bugs.json`. The final checkpoint run is written to `report/`.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

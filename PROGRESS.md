@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M4
-Current task: 3.7
+Current task: 3.8
 Last updated: 2026-12-09
 
 ## Task status
@@ -38,7 +38,7 @@ Last updated: 2026-12-09
 - [x] 3.4 MCP client
 - [x] 3.5 Plan
 - [x] 3.6 Act
-- [ ] 3.7 Replay
+- [x] 3.7 Replay
 - [ ] 3.8 Evidence + judge
 - [ ] 3.9 Orchestrator wiring
 - [ ] 3.10 Provider gate
@@ -293,6 +293,11 @@ Issues in results.json: 10
   - **Template:** the successful fill_form/type/select_option/click/press_key calls up to and including the submit. The submit is the last successful click on a button (by its code line or description), Enter, or type-with-submit; failing that, the last click. A checkbox click before the submit stays in the template.
   - **Evidence mark:** an optional `mark()` runs, outside the action log, just before every call that may submit. The one before the template's submit is returned for 3.8's "since the submit" evidence.
   - **Verify:** plan + act on real MCP and bug-zoo `/contact` with scripted FakeProvider replies (refs read from the live snapshot): stop `done`, `DONE: Thanks, Ada. We will reply within two working days.`, template = fill_form (3 locator lines `locator('#name')` …) + click (`getByRole('button', { name: 'Send message' })`), mark taken before the click.
+- 2026-12-09 — Task 3.7 — Replay (`src/agent/replay.ts`), zero LLM calls:
+  - **Targets:** refs change on every navigation, so replay uses the locator from each template call's recorded code line (`getByRole('button', { name: 'Sign up' })`, `locator('#name')`). For `fill_form` that's one line per field, trusted only when the counts match. Without a usable locator, the ref is re-resolved in the fresh snapshot by the call's description: an exact name, else the longest name the description contains, preferring the role it mentions (the nav link "Sign up" vs the button "Sign up"). Failing that, the recorded target is used.
+  - **Values:** a field maps to a set key by name: exact, then case-insensitive, then by a unique realistic value, then by whole words (so "Password field" → Password, "Confirm password" wins over Password, "Nickname" matches nothing). The set's value is used if the set covers the key; otherwise the realistic value stays.
+  - **Failures (deviation):** if any replayed call fails, replay stops **before submitting** and returns `error`. Submitting anyway would send the realistic values under the edge set's name: on the live check, "letters" in the number-type Quantity field failed to fill and the old code then added "1 × Canvas Backpack". Probe records such a set as an `error` result, not an issue. A page that can't be reopened throws `McpError`.
+  - **Verify (real MCP, bug-zoo `BUGS=all`, scripted FakeProvider for plan/act, replay without LLM):** `/contact` "emoji in message" → `POST /api/contact => [500]` with the synthetic stack in the status (B13); "empty name" → 400 "Please fix the highlighted fields."; `/products/1` "negative" → `POST /api/cart => [201]`, "Added -1 × Canvas Backpack (-$49.00)" (B14); "letters" → stopped, "Cannot type text into input[type=number]", no cart request; `/signup` "empty password" → 201 "Welcome, Ada!" (B11); "long name" (300 chars) → `POST /api/signup => [500]` (B12). The page-load `GET /api/reviews/1 => [500]` (B03) appears in the same network list, so 3.8 must keep only requests after the submit.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

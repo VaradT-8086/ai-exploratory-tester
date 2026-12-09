@@ -164,7 +164,7 @@ describe('buildLlm', () => {
 
     const smart = await setup({ smart: true });
     const s = buildLlm(smart.cfg.llm, { meter: meter(), cwd: smart.cwd, create: smart.create });
-    expect(s.judge.model).toBe('gemini-3.8-flash');
+    expect(s.judge.model).toBe('gemini-3.6-flash');
   });
 
   it('retries a 503 through the limiter, caches under cacheDir, and stores no key', async () => {

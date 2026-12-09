@@ -58,7 +58,7 @@ describe('loadConfig: defaults', () => {
     expect(cfg.llm).toMatchObject({
       provider: 'gemini',
       model: 'gemini-3.1-flash-lite',
-      smartJudgeModel: 'gemini-3.8-flash',
+      smartJudgeModel: 'gemini-3.6-flash',
       temperature: 0,
       maxLlmCalls: 150,
       maxAgentSteps: 15,

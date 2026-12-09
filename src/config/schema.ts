@@ -8,8 +8,9 @@ export type ProviderName = (typeof PROVIDERS)[number];
 
 /** Default model IDs per provider, applied when the config leaves `llm.model` unset. */
 export const DEFAULT_MODELS: Record<ProviderName, { model: string; smartJudgeModel: string }> = {
-  // gemini-3.5-flash (WORKFLOW 3.2) doesn't exist; gemini-3.8-flash is the current strongest Flash.
-  gemini: { model: 'gemini-3.1-flash-lite', smartJudgeModel: 'gemini-3.8-flash' },
+  // gemini-3.5-flash (WORKFLOW 3.2) doesn't exist. gemini-3.8-flash timed out on every free-tier
+  // call (3.1, CHECKPOINT M4), so the smart judge is gemini-3.6-flash (same price).
+  gemini: { model: 'gemini-3.1-flash-lite', smartJudgeModel: 'gemini-3.6-flash' },
   openai: { model: 'gpt-6.1-terra', smartJudgeModel: 'gpt-6.1-terra' },
 };
 

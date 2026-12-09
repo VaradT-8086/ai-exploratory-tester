@@ -100,7 +100,11 @@
       "slug": "checkout-negative-qty",
       "phase": 3,
       "description": "Add to cart accepts quantity -1 and shows a negative line amount (the cart total drops)",
-      "match": { "type": "form-unexpected", "urlPattern": "/products/" }
+      "match": {
+        "type": "form-unexpected",
+        "urlPattern": "/products/",
+        "messageIncludes": "→ accepted-invalid"
+      }
     }
   ],
   "expectedNoise": []

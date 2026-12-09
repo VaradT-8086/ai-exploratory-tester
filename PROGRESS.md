@@ -1,7 +1,7 @@
 # PROGRESS
 
-Current milestone: M4
-Current task: CHECKPOINT M4 (waiting for approval)
+Current milestone: M5
+Current task: 3.11
 Last updated: 2026-12-09
 
 ## Task status
@@ -42,7 +42,7 @@ Last updated: 2026-12-09
 - [x] 3.8 Evidence + judge
 - [x] 3.9 Orchestrator wiring
 - [x] 3.10 Provider gate
-- [ ] CHECKPOINT M4
+- [x] CHECKPOINT M4 (approved 2026-12-09)
 - [ ] 3.11 Flow labelling
 - [ ] 3.12 Codegen
 - [ ] 3.13 Verify + write
@@ -162,9 +162,9 @@ Issues in results.json: 10
 - **Published-output checks:** `grep -c "/home/"` → **0** for both `report/results.json` and `report/index.html`; `grep -cE "AIza|sk-"` → **0** for both.
 - `docs/report.png`: viewport screenshot at 1280×900 with the first critical issue expanded (screenshot thumbnail and trace command visible). It shows only `http://localhost:<port>`. Regenerated after the screenshot fix: the thumbnail no longer shows the "More" dropdown open.
 
-### CHECKPOINT M4 — 2026-12-09 (branch `m4-agent`, not pushed)
+### CHECKPOINT M4 — 2026-12-09 (branch `m4-agent`, not pushed) — approved 2026-12-09
 - `npm run lint && npm run typecheck && npm run build && npm test`: green, **683/683 tests, 47 files**, about 90 s. Every test uses FakeProvider or no LLM; real providers are refused under Vitest.
-- **Final Gemini run** (default provider, bug-zoo `BUGS=all` after the cart re-seed, port 4173, results in `report/`): `npm run score` → **page bugs 10/10, form bugs 3/4 (B12, B13, B14; B11 missed), false positives 1** (search "whitespace only"). One more misjudgement is hidden from the score: add-to-cart "realistic" → wrong-result ("Cart total: $98.00" is correct, because the seeded item was already in the cart); B14's answer-key entry matches every form-unexpected issue on `/products/`, so it isn't counted. **The honest count is 2 false positives.** 23 pages, 17 issues. That run used the warm cache: 10 new calls, 55 cache hits, est. $0.0037, 181.1 s.
+- **Final Gemini run** (default provider, bug-zoo `BUGS=all` after the cart re-seed, port 4173, results in `report/`): `npm run score` (with the tightened B14 entry, see the answer-key change below) → **page bugs 10/10, form bugs 3/4 (B12, B13, B14; B11 missed), false positives 2**: search "whitespace only" → accepted-invalid, and add-to-cart "realistic" → wrong-result ("Cart total: $98.00" is correct, because the seeded item was already in the cart). 23 pages, 17 issues. That run used the warm cache: 10 new calls, 55 cache hits, est. $0.0037, 181.1 s.
 - **Gates:**
   - ≥ 3/4 form bugs with the default provider: **3/4 ✓**.
   - Cold-run cost ≤ $0.50: **$0.0361** (Gemini, first full run) and **$0.0366** (OpenAI-compatible) ✓.
@@ -175,17 +175,17 @@ Issues in results.json: 10
   | | Gemini native (`@google/genai`) | OpenAI adapter → Gemini endpoint |
   |---|---|---|
   | Form bugs found | 3/4 (B12, B13, B14) | 3/4 (B12, B13, B14) |
-  | False positives (score / honest) | 1 / 2 | 1 / 2 |
+  | False positives | 2 | 2 |
   | Requests (cold) | 63 + 2 cache hits ¹ | 65 |
   | Tokens in / out (cold) | 108,616 / 5,944 ¹ | 109,886 / 6,106 |
   | Est. cost (cold) | $0.0361 ¹ | $0.0366 |
   | Wall time (cold, full run) | 539.9 s ¹ | 478.7 s |
 
   ¹ The Gemini cold numbers come from its first full run, on the zoo **before** the cart re-seed. Its findings (form bugs, false positives) come from the re-run on the re-seeded zoo, the same zoo version as the OpenAI-adapter run. The two adapters produced **identical plans and identical verdicts for all 36 input sets** on that zoo. The wall-time difference is endpoint latency, not work done. **Decision: Gemini native stays the default** (the other adapter found no more bugs).
-- **`gemini-3.8-flash` re-check** (`smartJudgeModel`, one call, no retry): **504 DEADLINE_EXCEEDED after 58 s**, the same as at the 3.1 smoke test. The ID exists (`models.get` succeeded at 3.1), but the model has answered none of 5 attempts. `--smart` is unverified; the choice is with the human.
-- **Requests used today** (all on the free tier): flash-lite 151 of 500 (smoke 3, single-form 10, full Gemini 63, Gemini re-run 10, OpenAI-adapter 65); gemini-3.8-flash 5 of 20 (smoke 4, re-check 1).
+- **`gemini-3.8-flash` re-check** (one call, no retry): **504 DEADLINE_EXCEEDED after 58 s**, the same as at the 3.1 smoke test (none of 5 attempts answered). **Human decision:** `smartJudgeModel` is now **`gemini-3.6-flash`** (same price). One test call (1 request, no retry): `{"ok":true}`, 13 input / 154 output tokens, 24.9 s. `--smart` reaches its model; it has not been run through a full bug-zoo judge pass, and the free tier's 20 RPD still can't cover one.
+- **Requests used today** (all on the free tier): flash-lite 151 of 500 (smoke 3, single-form 10, full Gemini 63, Gemini re-run 10, OpenAI-adapter 65); gemini-3.8-flash 5 of 20 (smoke 4, re-check 1); gemini-3.6-flash 1 (test call).
 - **Secrets and paths:** `grep` for `AIza…`/`sk-…` and `/home/` in `report/results.json`, `report/index.html`, the OpenAI-adapter run's results.json/index.html and `.explorer-cache/` (148 files) → 0. `git grep` for key patterns → 0.
-- **Answer key and prompts:** bugs.json, expectedNoise and the v1 prompts are unchanged since they were written. One post-run change to bug-zoo, listed below.
+- **Answer key and prompts:** the v1 prompts and expectedNoise are unchanged since they were written. Post-run changes (listed below with before/after): the bug-zoo cart re-seed, and B14's answer-key entry tightened (stricter).
 
 ## Decisions & deviations
 <!-- date — what changed — why -->
@@ -359,6 +359,8 @@ Issues in results.json: 10
 - 2026-12-09 — Task 3.10 — **Known limitation (for M5 and real apps such as Juice Shop):** the probe doesn't set up state a form needs: a non-empty cart for checkout, a logged-in user for account forms, an existing record to edit. Each set starts from whatever state the earlier sets and forms left behind, and the judge sees only the evidence after the submit, not the state before it (hence the $98.00 misjudgement). Possible fixes later: setup steps per form (for example replaying the add-to-cart template before checkout), `auth.storageState` for logins, and a "before submit" excerpt in the judge's evidence (which would need judge.v2).
 - 2026-12-09 — Task 3.10 — **Known results for the README** (no prompt changes, human decision): (1) **B11 missed**: plan.v1's signup edge sets cover "empty fields" (all four empty → 400 "Name is required.") but not "password empty on its own". Replay reproduces B11 when such a set exists (3.7 Verify), so the miss is the model's choice of edge cases. (2) **Search "whitespace only" → accepted-invalid** is a false positive: the judge treats a results page for `q=+++` as accepting invalid input. (3) The add-to-cart "realistic" misjudgement above.
 - 2026-12-09 — Task 3.10 — `npm run score` always reads `report/results.json`; to score another run, use `npx tsx scripts/score.ts <results.json> bug-zoo/bugs.json`. The final checkpoint run is written to `report/`.
+- 2026-12-09 — CHECKPOINT M4 — **Post-run answer-key change (human decision, stricter):** B14's entry now also needs `messageIncludes: "→ accepted-invalid"` (it was type + `urlPattern: "/products/"` only, so any form-unexpected issue on a product page counted as B14, including the add-to-cart "realistic → wrong-result" misjudgement). No new LLM calls; the existing results were re-scored. **Before** (`report/results.json`): form bugs 3/4, false positives 1 (search). **After:** form bugs 3/4 (B14 still found by its three accepted-invalid issues: empty, zero and negative quantity), **false positives 2** (add-to-cart "realistic → wrong-result" and search "whitespace only"). The OpenAI-adapter run re-scores the same: 3/4, 2.
+- 2026-12-09 — CHECKPOINT M4 — **`smartJudgeModel` = `gemini-3.6-flash`** (config default, `explorer.config.ts`, `explorer.openai-compat.config.ts`, tests). Reason: `gemini-3.8-flash` timed out (503/504) on all 5 free-tier attempts (4 at 3.1, 1 at the checkpoint). One test call to 3.6-flash succeeded (above). Prices are unchanged ($0.75/$3.75, rising on 1 Jan 2027). For the README: `--smart` is checked with one call only and can't complete a full run on the free tier (20 RPD).
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { inScope, normalise, pathOf, patternOf, type ScopeRules } from '../../../src/core/url.js';
+import {
+  inScope,
+  isSameDocumentHashRoute,
+  normalise,
+  pathOf,
+  patternOf,
+  type ScopeRules,
+} from '../../../src/core/url.js';
 
 const BASE = 'http://localhost:3000/products/';
 
@@ -177,5 +184,22 @@ describe('patternOf', () => {
   it('collapses paginated and ID URL spaces to one pattern', () => {
     const urls = ['/products/1', '/products/2', '/products/300'];
     expect(new Set(urls.map(patternOf))).toEqual(new Set(['/products/:id']));
+  });
+});
+
+describe('isSameDocumentHashRoute', () => {
+  it.each([
+    ['http://h:3001/#/', 'http://h:3001/#/', true],
+    ['http://h:3001/#/register', 'http://h:3001/#/login', true],
+    ['http://h:3001/', 'http://h:3001/#/login', true],
+    ['http://h/app#!/orders/7', 'http://h/app#!/orders', true],
+    ['http://h:3001/#/', 'http://h:3001/x#/', false], // another path: a real navigation
+    ['http://h:3001/?q=1#/', 'http://h:3001/#/', false], // another query
+    ['http://h:3000/#/', 'http://h:3001/#/', false], // another origin
+    ['http://h/a#top', 'http://h/a#main', false], // not a hash route
+    ['http://h/a', 'http://h/a', false], // no fragment: goto reloads anyway
+    ['not a url', 'http://h/#/', false],
+  ])('%s → %s: %s', (current, target, expected) => {
+    expect(isSameDocumentHashRoute(current, target)).toBe(expected);
   });
 });

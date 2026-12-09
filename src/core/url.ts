@@ -27,6 +27,26 @@ export function isHashRoute(hash: string): boolean {
 }
 
 /**
+ * Whether `goto(target)` from `current` stays in the same document while landing on a hash route
+ * (`#/x`, `#!/x`): only the fragment differs, or nothing. Such a goto is not a reload, so state
+ * the app keeps outside its router (an open overlay, a snackbar) survives it.
+ */
+export function isSameDocumentHashRoute(current: string, target: string): boolean {
+  let a: URL;
+  let b: URL;
+  try {
+    a = new URL(current);
+    b = new URL(target);
+  } catch {
+    return false;
+  }
+  if (!isHashRoute(b.hash)) return false;
+  a.hash = '';
+  b.hash = '';
+  return a.href === b.href;
+}
+
+/**
  * Canonical form of a URL, used as the crawl dedupe key. Throws `TypeError` for unparseable
  * input. Non-web URLs (mailto:, tel:, ...) are returned parsed but otherwise untouched.
  */

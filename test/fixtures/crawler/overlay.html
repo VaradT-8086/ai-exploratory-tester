@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Hash route with an overlay</title>
+    <style>
+      #backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.2);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Home</h1>
+      <!-- Juice Shop style: a menu opens over a full-page backdrop that intercepts clicks, and
+           only a real reload closes it (a goto to the same #/ route stays in the document). -->
+      <button type="button" id="lang" aria-haspopup="menu">Language selection menu</button>
+      <button type="button" id="toggle">Open sidenav</button>
+      <nav id="side" hidden><a href="/help">Help</a></nav>
+    </main>
+    <script>
+      document.getElementById('lang').addEventListener('click', () => {
+        const backdrop = document.createElement('div');
+        backdrop.id = 'backdrop';
+        backdrop.innerHTML =
+          '<div role="menu" aria-label="Language"><span role="menuitem">English</span></div>';
+        document.body.append(backdrop);
+      });
+      document.getElementById('toggle').addEventListener('click', () => {
+        document.getElementById('side').hidden = false;
+      });
+    </script>
+  </body>
+</html>

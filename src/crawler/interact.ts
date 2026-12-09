@@ -3,7 +3,7 @@ import { setCurrentAction } from '../core/action.js';
 import { shortHash } from '../core/hash.js';
 import type { Logger } from '../core/logger.js';
 import type { ReachKind } from '../core/types.js';
-import { inScope, normalise, type ScopeRules } from '../core/url.js';
+import { inScope, isSameDocumentHashRoute, normalise, type ScopeRules } from '../core/url.js';
 import { denyReason, type DenyTarget } from './denylist.js';
 import { visibleLinks, type Candidate } from './discover.js';
 import { stateKey } from './spa.js';
@@ -101,14 +101,33 @@ export async function settle(page: Page, guards: PageGuards, capMs = SETTLE_CAP_
  * Go back to `urlBefore` after an interaction navigated: `goBack()`, then wait up to 2 s for the
  * URL to match. If it doesn't (SPAs often ignore back), navigate there directly (pitfall #3).
  */
-export async function restore(page: Page, urlBefore: string, guards: PageGuards): Promise<void> {
+export async function restore(
+  page: Page,
+  urlBefore: string,
+  guards: PageGuards,
+  log?: Logger,
+): Promise<void> {
   await page.goBack({ timeout: CLICK_TIMEOUT_MS }).catch(() => null);
   try {
     await page.waitForURL((u) => u.href === urlBefore, { timeout: CLICK_TIMEOUT_MS });
   } catch {
-    await page.goto(urlBefore, { waitUntil: 'load' });
+    await reopen(page, urlBefore, log);
   }
   await settle(page, guards);
+}
+
+/**
+ * `goto(url)`, plus a reload when that goto stays in the same document on a hash route
+ * (`#/…`): otherwise an overlay left open by the last interaction (a Material menu backdrop, a
+ * snackbar) survives the reset and blocks every later click. Other URLs: just the goto.
+ */
+export async function reopen(page: Page, url: string, log?: Logger): Promise<void> {
+  const sameDoc = isSameDocumentHashRoute(page.url(), url);
+  await page.goto(url, { waitUntil: 'load' });
+  if (sameDoc) {
+    log?.debug(`reload (hash route): ${url}`);
+    await page.reload({ waitUntil: 'load' });
+  }
 }
 
 /** Re-read the element right before acting on it, in case a re-render changed what it is. */
@@ -194,7 +213,7 @@ export async function exploreInteractions(
 
     try {
       if (dirty || page.url() !== opts.pageUrl) {
-        await page.goto(opts.pageUrl, { waitUntil: 'load' });
+        await reopen(page, opts.pageUrl, log);
         await settle(page, guards);
         baseline = null;
       }
@@ -268,7 +287,7 @@ async function interactOnce(page: Page, cand: Candidate, opts: InteractOptions):
       cand.kind === 'tab' ? 'tab' : cand.kind === 'menu' ? 'menu' : sameDoc ? 'spa' : 'button';
     if (inScope(urlAfter, cfg.scope)) found.push({ url: urlAfter, kind, label: cand.label });
     else opts.log.debug(`out of scope after ${cand.describe}: ${urlAfter}`);
-    await restore(page, urlBefore, guards);
+    await restore(page, urlBefore, guards, opts.log);
     return found;
   }
 
@@ -281,7 +300,7 @@ async function interactOnce(page: Page, cand: Candidate, opts: InteractOptions):
       label: cand.label,
       stateKey: key,
     });
-    await restore(page, urlBefore, guards);
+    await restore(page, urlBefore, guards, opts.log);
     return found;
   }
 

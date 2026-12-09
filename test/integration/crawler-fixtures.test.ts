@@ -211,6 +211,22 @@ describe('exploreInteractions (fixture pages)', () => {
     await page.context().close();
   });
 
+  it('reloads a #/ page between interactions, so an overlay left open does not block the next click', async () => {
+    const { page, found, lines } = await explore('/overlay#/home');
+    // The language menu's backdrop would intercept the "Open sidenav" click after a plain goto.
+    expect(found.map((f) => [rel(f), f.label])).toEqual([['/help', 'Open sidenav → Help']]);
+    expect(lines.filter((l) => l.includes('reload (hash route)'))).toHaveLength(1);
+    // (The language button's own hover fallback fails behind its backdrop; that one is expected.)
+    expect(lines.some((l) => l.includes('interaction failed: button "Open sidenav"'))).toBe(false);
+    await page.context().close();
+  });
+
+  it('does not reload pages without a #/ route', async () => {
+    const { page, lines } = await explore('/repeat');
+    expect(lines.some((l) => l.includes('reload (hash route)'))).toBe(false);
+    await page.context().close();
+  });
+
   it('re-checks the live element right before clicking', async () => {
     site.posts.length = 0;
     const { page, lines } = await explore('/danger', async (p) => {

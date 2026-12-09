@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M6
-Current task: 4.0b Reload on `#/` interaction reset
+Current task: 4.0d Block off-scope hosts in the browser
 Last updated: 2026-12-09
 
 ## Task status
@@ -50,7 +50,8 @@ Last updated: 2026-12-09
 - [x] CHECKPOINT M5 (approved 2026-12-09)
 ### Phase 4 — Ship
 - [x] 4.0 Preserve M5 data + fix flaky tests (added in M6 planning)
-- [ ] 4.0b Reload on `#/` interaction reset (added, human decision D1)
+- [x] 4.0b Reload on `#/` interaction reset (added, human decision D1)
+- [ ] 4.0d Block off-scope hosts in the browser for local-only scopes (added, human decision)
 - [ ] 4.0c CI split + promoted specs (added, human decision D4)
 - [ ] 4.1 Explore workflow + Pages
 - [ ] 4.2 Juice Shop workflow
@@ -62,6 +63,7 @@ Last updated: 2026-12-09
 <!-- paste score output, timings, costs per checkpoint -->
 ### M6 — task log
 - 2026-12-09 — Task 4.0 verify: the fixed test passed **30/30** in a row (`vitest run … -t "catches load-time events"`); lint, typecheck, build, `npm test` → **784/784 tests, 53 files**, about 96 s. No `.verify-*` folder left in `generated-tests/`.
+- 2026-12-09 — Task 4.0b verify: lint, typecheck, build, `npm test` → **796/796 tests, 53 files**. bug-zoo before/after (`--no-forms --no-tests`, `BUGS=all`, startZoo, real 4 s search delay, 0 LLM calls): **23 → 23 pages, identical page lists** (URL, pattern, status, reached-by), **10 → 10 issues, identical** except the `/search` load time (4032 vs 4031 ms), score 10/10 and 0 FP both times, **0** hash-route reloads.
 
 ### CHECKPOINT M5 — 2026-12-09 (branch `m5-tests`, not pushed, not merged) — approved 2026-12-09
 - `npm run lint && npm run typecheck && npm run build && npm test`: green, **783/783 tests, 53 files** (FakeProvider or no LLM only).
@@ -463,6 +465,9 @@ Issues in results.json: 10
 - 2026-12-09 — Task 4.0 (added) — **M5 data preserved:** the clean generation run's results.json (regenerated after the codegen change, the input of the regression proof) lived only in an old session's scratchpad. Copied byte for byte (sha256 `4ad030bd…3ef3`), `grep` for `/home/` and key patterns → 0 and 0. Its `flows` became `tests/regression/bug-zoo/flows.json` (`testFile` pointing at `tests/regression/bug-zoo/`); test names match the 4 pending specs exactly (11/14/8/4). Committed with the specs in 4.0c. A gitignored copy is kept at `report/m5-regen-results.json` for the demo report.
 - 2026-12-09 — Task 4.0 (added) — **`main` was red: flaky fixture test.** CI on `main` after the M5 merge (run 48267187929) and on `m4-agent` failed with a 30 s timeout in `test/integration/checks-fixtures.test.ts` ("catches load-time events…"). Cause: `waitForResponse('/api/on-load')` was registered after `goto(…, 'load')`; when the fetch finished first, the wait never resolved. Fix: the wait starts before `goto` (`Promise.all`), as the click-time wait already did. No timeout changed, nothing weakened.
 - 2026-12-09 — Task 4.0 (added) — **Bug fix: `runSpec` left a temp folder behind on timeout** (found by the gate: `flows.zoo.test.ts` failed on a stale `generated-tests/.verify-O0iiwE` from the Juice Shop warm run, whose signup verify hit the 120 s timeout). `SIGKILL` reached only the Playwright runner; its worker shut down later and wrote `error-context.md` into the folder `finally` had already removed. Fix (`src/flows/verify.ts`): the CLI runs in its own process group (`detached: true`), a timeout kills the whole group, and so does explorer exiting first (a detached group gets no Ctrl-C from the terminal). New test in `flows.zoo.test.ts` (a spec that hangs, 8 s timeout, then 4 s wait → no `.verify-*` folder): fails on the old code (`.verify-g70a42` left with `results/hang-hangs/error-context.md`), passes with the fix. It lives in that file because test files run in parallel and every test there creates `.verify-*` folders. The stale folder was moved to the scratchpad; the two made by the old-code checks were removed.
+- 2026-12-09 — Task 4.0b (added, D1) — **The interaction reset reloads a `#/` page.** New `isSameDocumentHashRoute(current, target)` in `core/url.ts` (pure, 10 unit cases): the target is a hash route (`#/`, `#!/`) and only the fragment differs, or nothing. Then `goto` stays in the document, so an overlay left open survives it. `crawler/interact.ts` `reopen()` does the `goto` and, in that case only, a `page.reload()` (debug line `reload (hash route): <url>`). It is used for the reset between interactions and for `restore()`'s fallback. Fixture `test/fixtures/crawler/overlay.html` (`/overlay#/home`): "Language selection menu" opens a menu over a full-page backdrop that intercepts clicks; "Open sidenav" reveals a Help link. With the fix: Help found, 1 reload, no failure on "Open sidenav"; without it: nothing found. `/repeat` (no `#/`) → no reload.
+  - **Juice Shop from `/`** (fresh `v20.5.0` container, `--no-forms --no-tests --verbose`, no LLM key in the env, 0 LLM calls): **9 pages** (was 2), 171.3 s, 44 hash-route reloads. The sidenav now opens: about us (+ `/ftp/legal.md`), AI chat, contact, photo wall, the shopping cart. **Login and register are still not reached from `/`** ("Login" is a button inside the account menu, two clicks deep), so the start URL stays `http://localhost:3001/#/login`. The printed site map shows `#/` pages as plain `/` (display only; see 4.0d).
+  - **Safety finding: the crawl probably made one GET to github.com.** The sidenav has an in-scope link `http://localhost:3001/redirect?to=https%3A%2F%2Fgithub.com%2Fjuice-shop%2Fjuice-shop` ("Go to OWASP Juice Shop GitHub page"). The crawler checks scope on the URL before navigating, never on a redirect's target, so Chromium followed Juice Shop's redirect; `page.goto` timed out after 30 s (status 0, a critical "crawl failed" issue). **Unverified**: the failed visit saved no trace, and it was not re-checked (that would contact GitHub again). If it happened, it was a plain GET of a public page with no data sent. The gap exists since M1 (bug-zoo has no off-site redirects; the M5 Juice Shop runs from `/#/login` never reached the sidenav). Playwright MCP's `--allowed-origins` doesn't cover redirects either. **Human decision:** fix it in task 4.0d (browser-level host blocking for local-only scopes). The container was stopped.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

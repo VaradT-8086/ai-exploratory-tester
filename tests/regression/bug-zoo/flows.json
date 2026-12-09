@@ -1,0 +1,460 @@
+{
+  "source": "flows of the M5 clean-app generation run (BUGS=none, 2026-12-09), regenerated after the codegen change",
+  "flows": [
+    {
+      "kind": "signup",
+      "formIds": ["78e7a2f1d378"],
+      "startUrl": "http://localhost:4173/signup",
+      "verified": true,
+      "testFile": "tests/regression/bug-zoo/signup.spec.ts",
+      "tests": [
+        {
+          "name": "signup: realistic → shows \"Welcome, Jane Doe! Your account has been created.\"",
+          "ok": true,
+          "set": "realistic",
+          "values": {
+            "Name": "Jane Doe",
+            "Email": "jane.doe@example.com",
+            "Password": "SecurePassword123!",
+            "Confirm password": "SecurePassword123!"
+          },
+          "form": "/signup"
+        },
+        {
+          "name": "signup: empty fields → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "empty fields",
+          "values": {
+            "Name": "",
+            "Email": "",
+            "Password": "",
+            "Confirm password": ""
+          },
+          "form": "/signup"
+        },
+        {
+          "name": "signup: very long name → shows \"Welcome, A very long name that exceeds the typical characte…\"",
+          "ok": true,
+          "set": "very long name",
+          "values": {
+            "Name": "A very long name that exceeds the typical character limit for a name field to test if the system handles long strings gracefully without breaking the layout or causing database errors during the registration process for the user account creation form on the website.",
+            "Email": "test@example.com",
+            "Password": "Password12345!",
+            "Confirm password": "Password12345!"
+          },
+          "form": "/signup"
+        },
+        {
+          "name": "signup: unicode and emoji → shows \"Welcome, Jänë Døe 🚀! Your account has been created.\"",
+          "ok": true,
+          "set": "unicode and emoji",
+          "values": {
+            "Name": "Jänë Døe 🚀",
+            "Email": "jane.doe+3@example.com",
+            "Password": "Password12345!",
+            "Confirm password": "Password12345!"
+          },
+          "form": "/signup"
+        },
+        {
+          "name": "signup: invalid email → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "invalid email",
+          "values": {
+            "Name": "Jane Doe",
+            "Email": "not-an-email",
+            "Password": "Password12345!",
+            "Confirm password": "Password12345!"
+          },
+          "form": "/signup"
+        },
+        {
+          "name": "signup: password mismatch → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "password mismatch",
+          "values": {
+            "Name": "Jane Doe",
+            "Email": "jane.doe+5@example.com",
+            "Password": "Password12345!",
+            "Confirm password": "DifferentPassword!"
+          },
+          "form": "/signup"
+        },
+        {
+          "name": "signup: whitespace only → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "whitespace only",
+          "values": {
+            "Name": "   ",
+            "Email": "   ",
+            "Password": "   ",
+            "Confirm password": "   "
+          },
+          "form": "/signup"
+        },
+        {
+          "name": "signup: only Name empty (derived) → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "derived": true,
+          "set": "only Name empty (derived)",
+          "values": {
+            "Name": "",
+            "Email": "jane.doe@example.com",
+            "Password": "SecurePassword123!",
+            "Confirm password": "SecurePassword123!"
+          },
+          "form": "/signup"
+        },
+        {
+          "name": "signup: only Email empty (derived) → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "derived": true,
+          "set": "only Email empty (derived)",
+          "values": {
+            "Name": "Jane Doe",
+            "Email": "",
+            "Password": "SecurePassword123!",
+            "Confirm password": "SecurePassword123!"
+          },
+          "form": "/signup"
+        },
+        {
+          "name": "signup: only Password + Confirm password empty (derived) → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "derived": true,
+          "set": "only Password + Confirm password empty (derived)",
+          "values": {
+            "Name": "Jane Doe",
+            "Email": "jane.doe@example.com",
+            "Password": "",
+            "Confirm password": ""
+          },
+          "form": "/signup"
+        },
+        {
+          "name": "signup: only Confirm password empty (derived) → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "derived": true,
+          "set": "only Confirm password empty (derived)",
+          "values": {
+            "Name": "Jane Doe",
+            "Email": "jane.doe@example.com",
+            "Password": "SecurePassword123!",
+            "Confirm password": ""
+          },
+          "form": "/signup"
+        }
+      ]
+    },
+    {
+      "kind": "checkout",
+      "formIds": ["51030eb19c1b", "9d0db42fb04b"],
+      "startUrl": "http://localhost:4173/products/1",
+      "verified": true,
+      "notes": [
+        "chain step skipped: /products/1: the realistic set was judged unexpected",
+        "\"non-numeric input\" on /products/1: judged error"
+      ],
+      "testFile": "tests/regression/bug-zoo/checkout.spec.ts",
+      "tests": [
+        {
+          "name": "checkout: realistic → shows \"Order #1001 confirmed. Total $49.00.\"",
+          "ok": true,
+          "set": "realistic",
+          "values": {
+            "Full name": "Jane Doe",
+            "Email": "jane.doe@example.com",
+            "Address": "123 Maple Street, Springfield, IL 62704",
+            "Card number": "1234567812345678"
+          },
+          "form": "/checkout"
+        },
+        {
+          "name": "checkout: add to cart: zero quantity → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "zero quantity",
+          "values": {
+            "Quantity": "0"
+          },
+          "form": "/products/1"
+        },
+        {
+          "name": "checkout: add to cart: negative quantity → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "negative quantity",
+          "values": {
+            "Quantity": "-5"
+          },
+          "form": "/products/1"
+        },
+        {
+          "name": "checkout: add to cart: very large quantity → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "very large quantity",
+          "values": {
+            "Quantity": "999999999"
+          },
+          "form": "/products/1"
+        },
+        {
+          "name": "checkout: add to cart: empty quantity → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "empty quantity",
+          "values": {
+            "Quantity": ""
+          },
+          "form": "/products/1"
+        },
+        {
+          "name": "checkout: empty fields → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "empty fields",
+          "values": {
+            "Full name": "",
+            "Email": "",
+            "Address": "",
+            "Card number": ""
+          },
+          "form": "/checkout"
+        },
+        {
+          "name": "checkout: very long address → shows \"Order #1002 confirmed. Total $49.00.\"",
+          "ok": true,
+          "set": "very long address",
+          "values": {
+            "Full name": "Jane Doe",
+            "Email": "jane.doe+2@example.com",
+            "Address": "123 Maple Street, Apartment 4B, Building 9, Complex XYZ, Springfield, IL 62704, United States of America, North America, Earth, Solar System, Milky Way Galaxy, Local Group, Virgo Supercluster, Laniakea Supercluster, Observable Universe, Multiverse Sector 7, Dimension 42, Reality Prime, Base Layer, Core Reality, Origin Point, Alpha Quadrant, Sector 001.",
+            "Card number": "1234567812345678"
+          },
+          "form": "/checkout"
+        },
+        {
+          "name": "checkout: unicode in name → shows \"Order #1003 confirmed. Total $49.00.\"",
+          "ok": true,
+          "set": "unicode in name",
+          "values": {
+            "Full name": "Jänë Døe 🚀",
+            "Email": "jane.doe+3@example.com",
+            "Address": "123 Maple Street",
+            "Card number": "1234567812345678"
+          },
+          "form": "/checkout"
+        },
+        {
+          "name": "checkout: invalid email format → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "invalid email format",
+          "values": {
+            "Full name": "Jane Doe",
+            "Email": "jane.doe-at-example.com",
+            "Address": "123 Maple Street",
+            "Card number": "1234567812345678"
+          },
+          "form": "/checkout"
+        },
+        {
+          "name": "checkout: short card number → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "short card number",
+          "values": {
+            "Full name": "Jane Doe",
+            "Email": "jane.doe+5@example.com",
+            "Address": "123 Maple Street",
+            "Card number": "1234"
+          },
+          "form": "/checkout"
+        },
+        {
+          "name": "checkout: only Full name empty (derived) → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "derived": true,
+          "set": "only Full name empty (derived)",
+          "values": {
+            "Full name": "",
+            "Email": "jane.doe@example.com",
+            "Address": "123 Maple Street, Springfield, IL 62704",
+            "Card number": "1234567812345678"
+          },
+          "form": "/checkout"
+        },
+        {
+          "name": "checkout: only Email empty (derived) → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "derived": true,
+          "set": "only Email empty (derived)",
+          "values": {
+            "Full name": "Jane Doe",
+            "Email": "",
+            "Address": "123 Maple Street, Springfield, IL 62704",
+            "Card number": "1234567812345678"
+          },
+          "form": "/checkout"
+        },
+        {
+          "name": "checkout: only Address empty (derived) → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "derived": true,
+          "set": "only Address empty (derived)",
+          "values": {
+            "Full name": "Jane Doe",
+            "Email": "jane.doe@example.com",
+            "Address": "",
+            "Card number": "1234567812345678"
+          },
+          "form": "/checkout"
+        },
+        {
+          "name": "checkout: only Card number empty (derived) → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "derived": true,
+          "set": "only Card number empty (derived)",
+          "values": {
+            "Full name": "Jane Doe",
+            "Email": "jane.doe@example.com",
+            "Address": "123 Maple Street, Springfield, IL 62704",
+            "Card number": ""
+          },
+          "form": "/checkout"
+        }
+      ]
+    },
+    {
+      "kind": "login",
+      "formIds": ["13d4bc7346ed"],
+      "startUrl": "http://localhost:4173/login",
+      "verified": true,
+      "testFile": "tests/regression/bug-zoo/login.spec.ts",
+      "tests": [
+        {
+          "name": "login: realistic → shows \"Welcome back, Demo Shopper!\"",
+          "ok": true,
+          "set": "realistic",
+          "values": {
+            "Email": "demo@bugzoo.test",
+            "Password": "bugzoo-demo-1"
+          },
+          "form": "/login"
+        },
+        {
+          "name": "login: empty fields → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "empty fields",
+          "values": {
+            "Email": "",
+            "Password": ""
+          },
+          "form": "/login"
+        },
+        {
+          "name": "login: invalid email format → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "invalid email format",
+          "values": {
+            "Email": "not-an-email",
+            "Password": "password12345"
+          },
+          "form": "/login"
+        },
+        {
+          "name": "login: very long password → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "very long password",
+          "values": {
+            "Email": "test@example.com",
+            "Password": "averylongpasswordthatisdefinitelymorethanthreehundredcharacterslongandshouldtesttheinputfieldlimitationsifanyexistinthisformbecauseitistoolongtobeareasonablepasswordbutitisperfectforanedgecasecheckthatensuresthesystemhandleslonginputswithoutcrashingortruncatingunexpectedlyinawaythatbreaksauthentication"
+          },
+          "form": "/login"
+        },
+        {
+          "name": "login: unicode and emoji → shows \"Email or password is incorrect.\"",
+          "ok": true,
+          "set": "unicode and emoji",
+          "values": {
+            "Email": "user@example.com",
+            "Password": "password🚀🔥✨"
+          },
+          "form": "/login"
+        },
+        {
+          "name": "login: whitespace only → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "set": "whitespace only",
+          "values": {
+            "Email": "   ",
+            "Password": "   "
+          },
+          "form": "/login"
+        },
+        {
+          "name": "login: only Email empty (derived) → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "derived": true,
+          "set": "only Email empty (derived)",
+          "values": {
+            "Email": "",
+            "Password": "bugzoo-demo-1"
+          },
+          "form": "/login"
+        },
+        {
+          "name": "login: only Password empty (derived) → shows \"Please fix the highlighted fields.\"",
+          "ok": true,
+          "derived": true,
+          "set": "only Password empty (derived)",
+          "values": {
+            "Email": "demo@bugzoo.test",
+            "Password": ""
+          },
+          "form": "/login"
+        }
+      ]
+    },
+    {
+      "kind": "search",
+      "formIds": ["61ad9c77679b"],
+      "startUrl": "http://localhost:4173/search",
+      "verified": true,
+      "notes": ["\"whitespace only\" on /search: judged unexpected (accepted-invalid)"],
+      "testFile": "tests/regression/bug-zoo/search.spec.ts",
+      "tests": [
+        {
+          "name": "search: realistic → goes to /search?q=hiking+boots",
+          "ok": true,
+          "set": "realistic",
+          "values": {
+            "Search products": "hiking boots"
+          },
+          "form": "/search"
+        },
+        {
+          "name": "search: empty search → goes to /search?q=",
+          "ok": true,
+          "set": "empty search",
+          "values": {
+            "Search products": ""
+          },
+          "form": "/search"
+        },
+        {
+          "name": "search: very long query → goes to /search?q=Lorem+ipsum+dolor+sit+amet%2C+consectetur+adipisc…",
+          "ok": true,
+          "set": "very long query",
+          "values": {
+            "Search products": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem."
+          },
+          "form": "/search"
+        },
+        {
+          "name": "search: unicode and emoji → goes to /search?q=%E7%99%BB%E5%B1%B1%E9%9D%B4+%F0%9F%A5%BE",
+          "ok": true,
+          "set": "unicode and emoji",
+          "values": {
+            "Search products": "登山靴 🥾"
+          },
+          "form": "/search"
+        }
+      ]
+    }
+  ]
+}

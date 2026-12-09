@@ -1,7 +1,7 @@
 // Regression proof (Task 3.14): every verified bug-zoo spec passes on the clean app (twice in a
 // row) and with an unrelated bug on, and fails with its flow's bug on, where the failures must
 // include the test related to that bug. No LLM calls.
-//   npx tsx scripts/regression-proof.ts <results.json of the clean run>
+//   npx tsx scripts/regression-proof.ts <results.json of the clean run, or tests/regression/bug-zoo/flows.json>
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

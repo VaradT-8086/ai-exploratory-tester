@@ -20,7 +20,9 @@
     "lint": "eslint . && prettier --check . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:unit": "vitest run test/unit",
     "test:int": "vitest run test/integration",
+    "regression": "tsx scripts/regression-proof.ts tests/regression/bug-zoo/flows.json",
     "zoo": "npm --workspace bug-zoo start",
     "score": "tsx scripts/score.ts report/results.json bug-zoo/bugs.json",
     "explore:zoo": "tsx src/cli.ts http://localhost:3000"

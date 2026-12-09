@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M6
-Current task: 4.0c CI split + promoted specs
+Current task: 4.1 Explore workflow + Pages
 Last updated: 2026-12-09
 
 ## Task status
@@ -52,7 +52,7 @@ Last updated: 2026-12-09
 - [x] 4.0 Preserve M5 data + fix flaky tests (added in M6 planning)
 - [x] 4.0b Reload on `#/` interaction reset (added, human decision D1)
 - [x] 4.0d Block off-scope hosts in the browser for local-only scopes (added, human decision)
-- [ ] 4.0c CI split + promoted specs (added, human decision D4)
+- [x] 4.0c CI split + promoted specs (added, human decision D4)
 - [ ] 4.1 Explore workflow + Pages
 - [ ] 4.2 Juice Shop workflow
 - [ ] 4.3 README
@@ -65,6 +65,7 @@ Last updated: 2026-12-09
 - 2026-12-09 — Task 4.0 verify: the fixed test passed **30/30** in a row (`vitest run … -t "catches load-time events"`); lint, typecheck, build, `npm test` → **784/784 tests, 53 files**, about 96 s. No `.verify-*` folder left in `generated-tests/`.
 - 2026-12-09 — Task 4.0b verify: lint, typecheck, build, `npm test` → **796/796 tests, 53 files**. bug-zoo before/after (`--no-forms --no-tests`, `BUGS=all`, startZoo, real 4 s search delay, 0 LLM calls): **23 → 23 pages, identical page lists** (URL, pattern, status, reached-by), **10 → 10 issues, identical** except the `/search` load time (4032 vs 4031 ms), score 10/10 and 0 FP both times, **0** hash-route reloads.
 - 2026-12-09 — Task 4.0d verify: lint, typecheck, build, `npm test` → **817/817 tests, 55 files**. bug-zoo after vs the 4.0b run (`--no-forms --no-tests`, `BUGS=all`, startZoo, 0 LLM calls): **23 → 23 pages, identical lists; 10 → 10 issues, identical** except the `/search` time (4031 vs 4029 ms); score 10/10, 0 FP; blocking active (logged once), **0 blocked requests**, no `blocked` field in results.json. Juice Shop (fresh `v20.5.0` container per run, no LLM key in the env, 0 LLM calls): see the 4.0d entry.
+- 2026-12-09 — Task 4.0c verify: lint, typecheck, build, `npm test` → **823/823 tests, 56 files**. Each CI job's steps run locally in order: static (lint, typecheck, build, `test:unit` 708 tests) 17 s; integration (`test:int` 115 tests) 95 s; regression (`npm run regression`) 69 s, exit 0, **15 rows, 0 wrong**, the same table as M5. `test:unit` also passes with an empty `PLAYWRIGHT_BROWSERS_PATH` (no browser needed). Promoted Juice Shop specs on a fresh `v20.5.0` container (no LLM): **8 passed**, twice in a row. Workflow YAML parsed with PyYAML; actionlint still to be run by the human.
 
 ### CHECKPOINT M5 — 2026-12-09 (branch `m5-tests`, not pushed, not merged) — approved 2026-12-09
 - `npm run lint && npm run typecheck && npm run build && npm test`: green, **783/783 tests, 53 files** (FakeProvider or no LLM only).
@@ -479,6 +480,11 @@ Issues in results.json: 10
     - **From `/#/login`**, before = the M5 crawl (code before 4.0b): pages 4 → 11 (+ `/#/about`, `/#/chatbot`, `/#/contact`, `/#/photo-wall`, `/#/basket`, `/ftp/legal.md`, and the redirect page with status 0); issues 2 → 8, all major a11y (more pages reached); 163.3 s (was 85.5 s); the same single blocked request. The page and issue growth comes from 4.0b (the sidenav now opens), not from the blocking.
     - **No off-site sub-resources** were blocked on either run, so no blocked request turned into an issue and no other label was needed. The redirect page stays in the site map with status 0, and its blocked target is listed in `results.json` `blocked`.
     - **Effect on later Juice Shop LLM runs:** form detection now sees more pages from `/#/login` (contact among them), but `forms.maxForms: 2` still picks signup and login by priority. The crawl takes about 78 s longer, so the M5 cold-run time (514.7 s) is from the code before 4.0b/4.0d.
+- 2026-12-09 — Task 4.0c (added, D3 + D4) — **Promoted specs and the CI split.**
+  - **bug-zoo:** the 4 specs (signup 11, checkout 14, login 8, search 4 = 37 tests) copied from `generated-tests/pending/bug-zoo/` to `tests/regression/bug-zoo/` (WORKFLOW §4 layout). Changes: the header line ("Promoted from generated-tests/pending/bug-zoo (reviewed and approved for M6). No LLM needed to run.") and Prettier formatting. With comment lines, whitespace and trailing commas removed, each file's code equals the pending one. `tests/regression/bug-zoo/flows.json` (the M5 regen run's flows, `testFile` re-pointed) drives `scripts/regression-proof.ts` unchanged (usage comment updated). New `test/unit/scripts/regression-manifest.test.ts` parses the specs with the TypeScript API and checks they contain exactly the manifest's kept tests, in order (37).
+  - **Juice Shop (D3):** `signup.spec.ts` (cold run, 3 tests) and `login.spec.ts` (warm run, 5 tests) copied to `tests/regression/juice-shop/`, each header saying they come from mixed runs (signup cold, login warm, both 2026-12-09). They run only in the manual Juice Shop workflow (4.2), never on push/PR.
+  - `tsconfig.check.json` includes `tests`, so the promoted specs are type-checked and linted.
+  - **CI (D4):** `ci.yml` has three parallel jobs on push/PR, none with an LLM or a secret: **static** (lint, typecheck, build, `npm run test:unit`; no Chromium), **integration** (Playwright browser cache keyed by the lockfile, Chromium, `npm run test:int`) and **regression** (Chromium, `npm run regression`, the table written to the step summary). New scripts `test:unit` and `regression`. `actions/cache@v6` (latest major per `git ls-remote`). `npm test` still runs everything locally.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

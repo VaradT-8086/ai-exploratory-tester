@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M5
-Current task: 3.14
+Current task: CHECKPOINT M5
 Last updated: 2026-12-09
 
 ## Task status
@@ -46,7 +46,7 @@ Last updated: 2026-12-09
 - [x] 3.11 Flow labelling
 - [x] 3.12 Codegen
 - [x] 3.13 Verify + write
-- [ ] 3.14 Regression proof (+ Juice Shop)
+- [x] 3.14 Regression proof (+ Juice Shop)
 - [ ] CHECKPOINT M5
 ### Phase 4 — Ship
 - [ ] 4.1 Explore workflow + Pages
@@ -57,6 +57,19 @@ Last updated: 2026-12-09
 
 ## Checkpoint results
 <!-- paste score output, timings, costs per checkpoint -->
+### CHECKPOINT M5 — 2026-12-09 (branch `m5-tests`, not pushed, not merged) — awaiting approval
+- `npm run lint && npm run typecheck && npm run build && npm test`: green, **783/783 tests, 53 files** (FakeProvider or no LLM only).
+- **Criteria:**
+  - Signup and checkout tests generated and verified for bug-zoo: **✓** clean run (`BUGS=none`): 4 flows verified, **37 tests, 0 dropped**: signup 11 (7 from sets, 4 derived), checkout 14 (incl. 4 standalone add-to-cart quantity tests), login 8, search 4. Warm re-run: 0 calls, 66 cache hits.
+  - Regression proof: **✓ 15 rows, 0 wrong** (`scripts/regression-proof.ts`, 66.6 s): every spec passes on the clean app twice in a row and with the unrelated B01. B11 → the derived empty-password test fails (**caught by a derived regression test, not found by probing; the M4 score stays 3/4**). B12 → the probed long-name test fails. B14 → zero and negative quantity tests fail (also "empty quantity" and a knock-on "very long address" failure from the shared cart; see known limitations). Deviation from the WORKFLOW wording: a bug row needs the *related* test to fail, not every test in the spec.
+  - At least 2 tests generated for Juice Shop: **✓** cold run: signup 3 + login 4 verified (2 derived login tests dropped: disabled Login button → 30 s timeout). On disk: 8 tests, 8 passed on a re-run.
+  - Merge M4–M5 to `main`: **not done**: waiting for approval (planned deviation 9).
+- **Not met:** the Juice Shop warm re-run made **20 requests, 4 cache hits** (not 0), because the cold run changed Juice Shop's data (registered emails), which changed the signup evidence and then the login form's MCP refs. bug-zoo's warm run is 0 calls.
+- **LLM use today:** about 220 of 500 flash-lite requests (bug-zoo clean 22, Juice Shop cold 23, Juice Shop warm 20; the first Juice Shop run 0).
+- **Juice Shop:** `bkimminich/juice-shop:v20.5.0`, start URL `/#/login`, overlays dismissed by storage-state cookies. Cold 514.7 s (under the 10-minute gate); warm 610.5 s (over it, because the unverified signup spec ran into the 120 s verify timeout twice).
+- **Crawler deviations in M5:** `#/` routes kept by `normalise` and `patternOf`; one interaction per role + name per page. bug-zoo: same 23 pages, page bugs 10/10, 0 false positives before and after.
+- **Known limitations (README):** tests aren't isolated on apps with server-side shared state (bug-zoo cart, Juice Shop users); the interaction reset doesn't reload a `#/` page (M6 candidate fix); warm runs are cache-only only if the app's state is reset; Juice Shop needs the `/#/login` start URL; forms with a submit button disabled for invalid input give no tests for those sets (judged error) and drop derived tests (timeout).
+
 
 ### CHECKPOINT M2 — 2026-12-08 (branch `m2-checks`, not pushed)
 - `npm run lint && npm run typecheck && npm test` (+ `npm run build`): green, **482/482 tests, 27 files, 0 skipped**, about 75 s. New in M2: checks/attach 7, checks/checks 43, checks/links 20, checks/evidence 14, store/severity 27, store/group 23, store/store 9, scripts/score 17, checks-fixtures 3 (real Chromium + axe), checks.zoo 2 (whole run on bug-zoo); plus 1 queue, 2 CLI/config, 3 run tests, and the crawl fixture test's hook-order/log-format checks.
@@ -425,10 +438,22 @@ Issues in results.json: 10
   - **bug-zoo check (no LLM, `--no-forms --no-tests`, `BUGS=all`, fresh zoo via `startZoo`, real 4 s search delay):** before **23 pages**, after **23 pages**. The page lists (URL, pattern, status, reached-by) are identical. Score before and after: **page bugs 10/10, false positives 0**. The same 10 issues (type, message, page count). Only the issue ids differ, because page ids hash the full URL including the random port; `url-bugzoo-ids.test.ts` (fixed origin) still passes. Wall 57.3 s both times.
   - **Juice Shop (no LLM, `--no-forms --no-tests --verbose`), start `http://localhost:3001`:** still 2 pages (`/`, `/#/search`). The cap is no longer the problem, but every header button ("Open Sidenav", "Show/hide account menu", "Language selection menu", "Open search", …) now fails with a 2 s click timeout. Cause (full Playwright error, from a temporary debug log, since reverted): an earlier interaction leaves a Material overlay open (a snackbar after "Add to Basket", then the language menu's `cdk-overlay-backdrop`) that intercepts pointer events. The reset between interactions is `page.goto(pageUrl)` with `pageUrl = page.url()` = `http://localhost:3001/#/`; going to the URL the page already has, with a fragment, is a same-document navigation, not a reload, so the overlay stays. (Angular closes its dialogs on navigation, which is why a plain dialog-then-goto check looked fine.) Not fixed (human: options instead of a third crawler change).
   - **Start at `http://localhost:3001/#/login` (no LLM, no code change):** 4 pages: `/#/login` (start), `/#/forgot-password` and `/#/register` (links "Forgot your password?", "Not yet a customer?"), `/#/search` ("Back to homepage"), each with its own pattern, 85.5 s. `--no-forms` also turns off form detection (the `onForm` hook), so detection was run on its own (`detectForms`, pure DOM): `#/login` → **login** (email, password, "stay logged in" checkbox), `#/register` → **signup** (email, password, confirm password, security answer; the Material security-question select isn't a plain field, as planned), `#/forgot-password` → other, `#/contact` → contact (CAPTCHA). Gate: lint, typecheck, build, `npm test` → 783 tests in 53 files.
+- 2026-12-09 — **Known limitation (human decision): the interaction reset doesn't reload a `#/` page.** Between interactions the crawler resets with `page.goto(pageUrl)`; when the page is already at that URL and it has a `#/` route, that is a same-document navigation, so a leftover Material overlay (snackbar, menu backdrop) stays and blocks every later click. So a crawl from Juice Shop's `/` can't reach its forms (2 pages). Candidate fix for M6: reload when the URL has a `#/` route. Not now.
+- 2026-12-09 — **For the README (human decision): the Juice Shop run starts at `http://localhost:3001/#/login`.** The start URL is the only Juice-Shop-specific setting besides the storage-state cookies (`examples/juice-shop.storage.json`).
+- 2026-12-09 — Task 3.14 — **Juice Shop real run 2 (human OK, option A, cap 40):** `tsx src/cli.ts "http://localhost:3001/#/login" --config explorer.juice-shop.config.ts --out <scratch>/juice-shop`.
+  - **Crawl:** 4 pages (`/#/login`, `/#/forgot-password`, `/#/register`, `/#/search`), 85.4 s. "forms: 3 found, 2 queued (signup, login)": `/#/register` (4 fields) and `/#/login` (3 fields); forgot-password (other) not probed.
+  - **LLM:** **23 requests, 0 cache hits**, 68,579 input / 2,243 output tokens, est. $0.0205. One act retry after a Gemini 504. Requests today: about 177 + 23 = 200 of 500.
+  - **Time:** 514.7 s wall (crawl 85.4 s, forms 360.5 s, tests 68.8 s). Exit 1 from `failOn: critical` (the login crash verdict below).
+  - **Signup (`/#/register`), verified, 3 tests kept, 0 dropped:** `realistic → goes to /#/login`, `very long answer → goes to /#/login`, `unicode and emoji → goes to /#/login`. The security-question dropdown is no obstacle: the recorded steps are `getByRole('combobox', …).click()` then `getByRole('option', { name: 'Name of your favorite pet?' }).click()`, and codegen kept both. Notes (no test): "empty fields", "invalid email format", "password mismatch" judged error (replay: "submit failed: … Timeout 5000ms exceeded", the Register button stays disabled for invalid input); "no rejection message observed, so no derived tests".
+  - **Login (`/#/login`), verified, 4 tests kept, 2 dropped:** kept `realistic`, `very long email`, `whitespace only`, `invalid email format`, each `→ shows "Invalid email or password."` (scoped to `getByRole('alert')`). **Dropped:** `login: only Text field for the login email empty (derived) → shows "Invalid email or password."` and `login: only Text field for the login password empty (derived) → …`, both "Test timeout of 30000ms exceeded." (the Login button is disabled while a field is empty, so the click waits). Notes: "empty fields" judged error (same disabled button); "unicode and emoji" judged unexpected (crash), a critical issue: the browser's `fetch` threw `TypeError: … Failed to read the 'headers' property from 'RequestInit': String contains non ISO-8859-1 code point.` for the email `user😊@example.com`; the request never left the browser. Not checked further whether that is a real Juice Shop bug.
+  - **Warm re-run (same command): NOT cache-only. 20 requests, 4 cache hits**, est. $0.0194, 610.5 s. Requests today: about **220 of 500**. Cause (checked in results.json, no LLM): the cold run registered the plan's email addresses, so on the warm run the register sets got "Email must be unique" (realistic → rejected-valid), which is new evidence and so new judge requests. The register plan and its act steps hit the cache (same refs `e59…e167`, same sets). The login form's element refs differ (`e600…` cold vs `e231…` warm), because the MCP browser's ref counter depends on what the signup sets did first, so the login plan request missed and the model made a different plan (`very long password` instead of `very long email`). The 0-call warm criterion holds on bug-zoo (whose state the zoo resets on restart) but **not on a stateful app like Juice Shop without resetting its data** (restarting the container).
+  - **Warm-run tests:** signup **not verified** ("the spec did not run: timed out after 120000 ms"; its 5 remaining tests assert "Email must be unique", 4 of them derived, all dropped with that error), so the cold `signup.spec.ts` was kept on disk (nothing in `pending/` is deleted). Login verified, 5 kept (`realistic`, `invalid email format`, `very long password`, `unicode and emoji`, `whitespace only`), the same 2 derived tests dropped with the same timeout; this **replaced** the cold `login.spec.ts`.
+  - **On disk now** (`generated-tests/pending/juice-shop/`): `signup.spec.ts` (cold, 3 tests) and `login.spec.ts` (warm, 5 tests). Run again with the Playwright config (no LLM, storage state set): **8 passed (4.8 s)**.
+  - `grep` for `/home/` and key patterns in both runs' results.json/index.html, `generated-tests/pending/` and `.explorer-cache/` → 0. Prompts and bugs.json unchanged against `main`.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->
-- 2026-12-09 — 3.14 — Juice Shop crawl from `/` reaches 2 pages, 0 forms. The cap and pattern fixes are in; the remaining cause is the interaction reset (`goto` to the same `#/` URL doesn't reload, so a Material overlay blocks later clicks). Starting at `/#/login` reaches `#/login` and `#/register` with no code change. Options pending with the human.
+- 2026-12-09 — 3.14 — Juice Shop crawl from `/` reaches 2 pages, 0 forms. **Resolved** (human: option A): the run starts at `/#/login`; the interaction reset is a known limitation for M6.
 
 ## Resume numbers (final)
 <!-- filled at 4.4 -->

@@ -1,0 +1,1889 @@
+{
+  "note": "Forms and pages of the CHECKPOINT M4 Gemini run (bug-zoo BUGS=all), origin rewritten to http://localhost:3000.",
+  "forms": [
+    {
+      "id": "78e7a2f1d378",
+      "pageId": "16111d3056be",
+      "url": "http://localhost:3000/signup",
+      "fields": [
+        {
+          "label": "Name",
+          "role": "textbox",
+          "name": "name",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "label": "Email",
+          "role": "textbox",
+          "name": "email",
+          "required": true,
+          "type": "email"
+        },
+        {
+          "label": "Password",
+          "role": "textbox",
+          "name": "password",
+          "required": true,
+          "type": "password"
+        },
+        {
+          "label": "Confirm password",
+          "role": "textbox",
+          "name": "confirm",
+          "required": true,
+          "type": "password"
+        }
+      ],
+      "actionLog": [
+        {
+          "tool": "browser_navigate",
+          "args": {
+            "url": "http://localhost:3000/signup"
+          },
+          "ok": true,
+          "summary": "await page.goto('http://localhost:3000/signup');",
+          "ms": 428,
+          "code": ["await page.goto('http://localhost:3000/signup');"]
+        },
+        {
+          "tool": "browser_snapshot",
+          "args": {},
+          "ok": true,
+          "summary": "- Page URL: http://localhost:3000/signup",
+          "ms": 8
+        },
+        {
+          "tool": "browser_fill_form",
+          "args": {
+            "fields": [
+              {
+                "value": "Jane Doe",
+                "type": "textbox",
+                "name": "Name",
+                "element": "Name",
+                "target": "e28"
+              },
+              {
+                "name": "Email",
+                "value": "jane.doe@example.com",
+                "target": "e31",
+                "type": "textbox",
+                "element": "Email"
+              },
+              {
+                "type": "textbox",
+                "element": "Password",
+                "name": "Password",
+                "target": "e34",
+                "value": "SecurePassword123!"
+              },
+              {
+                "name": "Confirm password",
+                "target": "e37",
+                "element": "Confirm password",
+                "value": "SecurePassword123!",
+                "type": "textbox"
+              }
+            ]
+          },
+          "ok": true,
+          "summary": "await page.getByRole('textbox', { name: 'Name' }).fill('Jane Doe');",
+          "ms": 49,
+          "code": [
+            "await page.getByRole('textbox', { name: 'Name' }).fill('Jane Doe');",
+            "await page.getByRole('textbox', { name: 'Email' }).fill('jane.doe@example.com');",
+            "await page.getByRole('textbox', { name: 'Password', exact: true }).fill('SecurePassword123!');",
+            "await page.getByRole('textbox', { name: 'Confirm password' }).fill('SecurePassword123!');"
+          ]
+        },
+        {
+          "tool": "browser_click",
+          "args": {
+            "target": "e38"
+          },
+          "ok": true,
+          "summary": "await page.getByRole('button', { name: 'Sign up' }).click();",
+          "ms": 1051,
+          "code": ["await page.getByRole('button', { name: 'Sign up' }).click();"]
+        },
+        {
+          "tool": "browser_snapshot",
+          "args": {},
+          "ok": true,
+          "summary": "- Page URL: http://localhost:3000/signup",
+          "ms": 14
+        }
+      ],
+      "results": [
+        {
+          "set": "realistic",
+          "evidence": {
+            "status": 201,
+            "url": "http://localhost:3000/signup",
+            "requests": ["[POST] http://localhost:3000/api/signup => [201] Created"],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "- status: Welcome, Jane Doe! Your account has been created.\n---\n            - /url: /login\n        - listitem:\n          - link \"Sign up\":\n            - /url: /signup\n        - listitem:\n          - button \"More\"\n  - main:\n    - heading \"Create an account\" [level=1]\n    - generic:\n      - generic:\n        - generic: Name\n        - textbox \"Name\"\n      - generic:\n        - generic: Email\n        - textbox \"Email\"\n      - generic:\n        - generic: Password\n        - textbox \"Password\"\n      - generic:\n        - generic: Confirm password\n        - textbox \"Confirm password\"\n      - button \"Sign up\"\n      - status: Welcome, Jane Doe! Your account has been created.\n    - paragraph:\n      - text: Already have an account?\n      - link \"Log in\":\n        - /url: /login\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The account creation was successful with realistic input and the user received a confirmation message.",
+          "evidenceQuote": "Welcome, Jane Doe! Your account has been created."
+        },
+        {
+          "set": "empty fields",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/signup",
+            "requests": ["[POST] http://localhost:3000/api/signup => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/signup => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/signup:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n            - /url: /login\n        - listitem:\n          - link \"Sign up\":\n            - /url: /signup\n        - listitem:\n          - button \"More\"\n  - main:\n    - heading \"Create an account\" [level=1]\n    - generic:\n      - generic:\n        - generic: Name\n        - textbox \"Name\" [invalid]\n        - paragraph: Name is required.\n      - generic:\n        - generic: Email\n        - textbox \"Email\" [invalid]\n        - paragraph: Enter a valid email address.\n      - generic:\n        - generic: Password\n        - textbox \"Password\"\n      - generic:\n        - generic: Confirm password\n        - textbox \"Confirm password\"\n      - button \"Sign up\"\n      - status: Please fix the highlighted fields.\n    - paragraph:\n      - text: Already have an account?\n      - link \"Log in\":\n        - /url: /login\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected empty input with appropriate validation messages for the required fields.",
+          "evidenceQuote": "Name is required."
+        },
+        {
+          "set": "very long name",
+          "evidence": {
+            "status": 500,
+            "url": "http://localhost:3000/signup",
+            "requests": ["[POST] http://localhost:3000/api/signup => [500] Internal Server Error"],
+            "failedRequests": [
+              "[POST] http://localhost:3000/api/signup => [500] Internal Server Error"
+            ],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3000/api/signup:1"
+            ],
+            "snapshotExcerpt": "- status: Something went wrong.\n---\n            - /url: /login\n        - listitem:\n          - link \"Sign up\":\n            - /url: /signup\n        - listitem:\n          - button \"More\"\n  - main:\n    - heading \"Create an account\" [level=1]\n    - generic:\n      - generic:\n        - generic: Name\n        - textbox \"Name\": A very long name that exceeds the typical character limit for a name field to test if the system handles long strings gracefully without breaking the layout or causing database errors during the registration process for the user account creation form on the website.\n      - generic:\n        - generic: Email\n        - textbox \"Email\": test@example.com\n      - generic:\n        - generic: Password\n        - textbox \"Password\": Password12345!\n      - generic:\n        - generic: Confirm password\n        - textbox \"Confirm password\": Password12345!\n      - button \"Sign up\"\n      - status: Something went wrong.\n    - paragraph:\n      - text: Already have an account?\n      - link \"Log in\":\n        - /url: /login\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "unexpected",
+          "category": "crash",
+          "reason": "The server answered the submit with a 5xx error.",
+          "evidenceQuote": "[POST] http://localhost:3000/api/signup => [500] Internal Server Error"
+        },
+        {
+          "set": "unicode and emoji",
+          "evidence": {
+            "status": 201,
+            "url": "http://localhost:3000/signup",
+            "requests": ["[POST] http://localhost:3000/api/signup => [201] Created"],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "- status: Welcome, Jänë Døe 🚀! Your account has been created.\n---\n            - /url: /login\n        - listitem:\n          - link \"Sign up\":\n            - /url: /signup\n        - listitem:\n          - button \"More\"\n  - main:\n    - heading \"Create an account\" [level=1]\n    - generic:\n      - generic:\n        - generic: Name\n        - textbox \"Name\"\n      - generic:\n        - generic: Email\n        - textbox \"Email\"\n      - generic:\n        - generic: Password\n        - textbox \"Password\"\n      - generic:\n        - generic: Confirm password\n        - textbox \"Confirm password\"\n      - button \"Sign up\"\n      - status: Welcome, Jänë Døe 🚀! Your account has been created.\n    - paragraph:\n      - text: Already have an account?\n      - link \"Log in\":\n        - /url: /login\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The account creation was successful and the system correctly handled unicode and emoji characters in the name field.",
+          "evidenceQuote": "Welcome, Jänë Døe 🚀! Your account has been created."
+        },
+        {
+          "set": "invalid email",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/signup",
+            "requests": ["[POST] http://localhost:3000/api/signup => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/signup => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/signup:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n            - /url: /login\n        - listitem:\n          - link \"Sign up\":\n            - /url: /signup\n        - listitem:\n          - button \"More\"\n  - main:\n    - heading \"Create an account\" [level=1]\n    - generic:\n      - generic:\n        - generic: Name\n        - textbox \"Name\": Jane Doe\n      - generic:\n        - generic: Email\n        - textbox \"Email\" [invalid]: not-an-email\n        - paragraph: Enter a valid email address.\n      - generic:\n        - generic: Password\n        - textbox \"Password\": Password12345!\n      - generic:\n        - generic: Confirm password\n        - textbox \"Confirm password\": Password12345!\n      - button \"Sign up\"\n      - status: Please fix the highlighted fields.\n    - paragraph:\n      - text: Already have an account?\n      - link \"Log in\":\n        - /url: /login\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected the invalid email address and provided a clear validation message to the user.",
+          "evidenceQuote": "Enter a valid email address."
+        },
+        {
+          "set": "password mismatch",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/signup",
+            "requests": ["[POST] http://localhost:3000/api/signup => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/signup => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/signup:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n            - /url: /login\n        - listitem:\n          - link \"Sign up\":\n            - /url: /signup\n        - listitem:\n          - button \"More\"\n  - main:\n    - heading \"Create an account\" [level=1]\n    - generic:\n      - generic:\n        - generic: Name\n        - textbox \"Name\": Jane Doe\n      - generic:\n        - generic: Email\n        - textbox \"Email\": jane.doe+5@example.com\n      - generic:\n        - generic: Password\n        - textbox \"Password\": Password12345!\n      - generic:\n        - generic: Confirm password\n        - textbox \"Confirm password\" [invalid]: DifferentPassword!\n        - paragraph: Passwords do not match.\n      - button \"Sign up\"\n      - status: Please fix the highlighted fields.\n    - paragraph:\n      - text: Already have an account?\n      - link \"Log in\":\n        - /url: /login\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected the mismatched passwords with a clear validation message.",
+          "evidenceQuote": "Passwords do not match."
+        },
+        {
+          "set": "whitespace only",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/signup",
+            "requests": ["[POST] http://localhost:3000/api/signup => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/signup => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/signup:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n            - /url: /login\n        - listitem:\n          - link \"Sign up\":\n            - /url: /signup\n        - listitem:\n          - button \"More\"\n  - main:\n    - heading \"Create an account\" [level=1]\n    - generic:\n      - generic:\n        - generic: Name\n        - textbox \"Name\" [invalid]\n        - paragraph: Name is required.\n      - generic:\n        - generic: Email\n        - textbox \"Email\" [invalid]\n        - paragraph: Enter a valid email address.\n      - generic:\n        - generic: Password\n        - textbox \"Password\" [invalid]\n        - paragraph: Password must be at least 8 characters.\n      - generic:\n        - generic: Confirm password\n        - textbox \"Confirm password\"\n      - button \"Sign up\"\n      - status: Please fix the highlighted fields.\n    - paragraph:\n      - text: Already have an account?\n      - link \"Log in\":\n        - /url: /login\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected the invalid whitespace input by displaying validation messages for each field.",
+          "evidenceQuote": "Name is required. Enter a valid email address. Password must be at least 8 characters."
+        }
+      ],
+      "purpose": "Create an account",
+      "plan": {
+        "purpose": "Create an account",
+        "flow": "signup",
+        "sets": [
+          {
+            "name": "realistic",
+            "kind": "realistic",
+            "values": {
+              "Name": "Jane Doe",
+              "Email": "jane.doe@example.com",
+              "Password": "SecurePassword123!",
+              "Confirm password": "SecurePassword123!"
+            }
+          },
+          {
+            "name": "empty fields",
+            "kind": "edge",
+            "values": {
+              "Name": "",
+              "Email": "",
+              "Password": "",
+              "Confirm password": ""
+            }
+          },
+          {
+            "name": "very long name",
+            "kind": "edge",
+            "values": {
+              "Name": "A very long name that exceeds the typical character limit for a name field to test if the system handles long strings gracefully without breaking the layout or causing database errors during the registration process for the user account creation form on the website.",
+              "Email": "test@example.com",
+              "Password": "Password12345!",
+              "Confirm password": "Password12345!"
+            }
+          },
+          {
+            "name": "unicode and emoji",
+            "kind": "edge",
+            "values": {
+              "Name": "Jänë Døe 🚀",
+              "Email": "jane.doe+3@example.com",
+              "Password": "Password12345!",
+              "Confirm password": "Password12345!"
+            }
+          },
+          {
+            "name": "invalid email",
+            "kind": "edge",
+            "values": {
+              "Name": "Jane Doe",
+              "Email": "not-an-email",
+              "Password": "Password12345!",
+              "Confirm password": "Password12345!"
+            }
+          },
+          {
+            "name": "password mismatch",
+            "kind": "edge",
+            "values": {
+              "Name": "Jane Doe",
+              "Email": "jane.doe+5@example.com",
+              "Password": "Password12345!",
+              "Confirm password": "DifferentPassword!"
+            }
+          },
+          {
+            "name": "whitespace only",
+            "kind": "edge",
+            "values": {
+              "Name": "   ",
+              "Email": "   ",
+              "Password": "   ",
+              "Confirm password": "   "
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "9d0db42fb04b",
+      "pageId": "55c63c2e20e8",
+      "url": "http://localhost:3000/checkout",
+      "fields": [
+        {
+          "label": "Full name",
+          "role": "textbox",
+          "name": "name",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "label": "Email",
+          "role": "textbox",
+          "name": "email",
+          "required": true,
+          "type": "email"
+        },
+        {
+          "label": "Address",
+          "role": "textbox",
+          "name": "address",
+          "required": true,
+          "type": "textarea"
+        },
+        {
+          "label": "Card number",
+          "role": "textbox",
+          "name": "card",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "actionLog": [
+        {
+          "tool": "browser_navigate",
+          "args": {
+            "url": "http://localhost:3000/checkout"
+          },
+          "ok": true,
+          "summary": "await page.goto('http://localhost:3000/checkout');",
+          "ms": 42,
+          "code": ["await page.goto('http://localhost:3000/checkout');"]
+        },
+        {
+          "tool": "browser_snapshot",
+          "args": {},
+          "ok": true,
+          "summary": "- Page URL: http://localhost:3000/checkout",
+          "ms": 6
+        },
+        {
+          "tool": "browser_fill_form",
+          "args": {
+            "fields": [
+              {
+                "target": "f7e35",
+                "value": "Jane Doe",
+                "name": "Full name",
+                "element": "Full name",
+                "type": "textbox"
+              },
+              {
+                "name": "Email",
+                "type": "textbox",
+                "target": "f7e38",
+                "element": "Email",
+                "value": "jane.doe@example.com"
+              },
+              {
+                "element": "Address",
+                "name": "Address",
+                "type": "textbox",
+                "target": "f7e41",
+                "value": "123 Maple Street, Springfield, IL 62704"
+              },
+              {
+                "element": "Card number",
+                "type": "textbox",
+                "target": "f7e44",
+                "name": "Card number",
+                "value": "1234567812345678"
+              }
+            ]
+          },
+          "ok": true,
+          "summary": "await page.getByRole('textbox', { name: 'Full name' }).fill('Jane Doe');",
+          "ms": 36,
+          "code": [
+            "await page.getByRole('textbox', { name: 'Full name' }).fill('Jane Doe');",
+            "await page.getByRole('textbox', { name: 'Email' }).fill('jane.doe@example.com');",
+            "await page.getByRole('textbox', { name: 'Address' }).fill('123 Maple Street, Springfield, IL 62704');",
+            "await page.getByRole('textbox', { name: 'Card number' }).fill('1234567812345678');"
+          ]
+        },
+        {
+          "tool": "browser_click",
+          "args": {
+            "target": "f7e45"
+          },
+          "ok": true,
+          "summary": "await page.getByRole('button', { name: 'Place order' }).click();",
+          "ms": 1061,
+          "code": ["await page.getByRole('button', { name: 'Place order' }).click();"]
+        },
+        {
+          "tool": "browser_snapshot",
+          "args": {},
+          "ok": true,
+          "summary": "- Page URL: http://localhost:3000/checkout",
+          "ms": 9
+        }
+      ],
+      "results": [
+        {
+          "set": "realistic",
+          "evidence": {
+            "status": 201,
+            "url": "http://localhost:3000/checkout",
+            "requests": ["[POST] http://localhost:3000/api/checkout => [201] Created"],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "- status: \"Order #1001 confirmed. Total $49.00.\"\n---\n    - heading \"Checkout\" [level=1]\n    - region \"Order summary\":\n      - heading \"Order summary\" [level=2]\n      - list:\n        - listitem: 1 × Canvas Backpack – $49.00\n      - paragraph: \"Total: $49.00\"\n    - heading \"Payment details\" [level=2]\n    - paragraph: \"This is a demo: no real payment is taken. Use any 16-digit card number.\"\n    - generic:\n      - generic:\n        - generic: Full name\n        - textbox \"Full name\"\n      - generic:\n        - generic: Email\n        - textbox \"Email\"\n      - generic:\n        - generic: Address\n        - textbox \"Address\"\n      - generic:\n        - generic: Card number\n        - textbox \"Card number\"\n      - button \"Place order\"\n      - status: \"Order #1001 confirmed. Total $49.00.\"\n    - paragraph:\n      - link \"Back to cart\":\n        - /url: /cart\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The checkout process completed successfully with a valid order confirmation message.",
+          "evidenceQuote": "Order #1001 confirmed. Total $49.00."
+        },
+        {
+          "set": "empty fields",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/checkout",
+            "requests": ["[POST] http://localhost:3000/api/checkout => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/checkout => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/checkout:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n    - heading \"Checkout\" [level=1]\n    - region \"Order summary\":\n      - heading \"Order summary\" [level=2]\n      - list:\n        - listitem: 1 × Canvas Backpack – $49.00\n      - paragraph: \"Total: $49.00\"\n    - heading \"Payment details\" [level=2]\n    - paragraph: \"This is a demo: no real payment is taken. Use any 16-digit card number.\"\n    - generic:\n      - generic:\n        - generic: Full name\n        - textbox \"Full name\" [invalid]\n        - paragraph: Full name is required.\n      - generic:\n        - generic: Email\n        - textbox \"Email\" [invalid]\n        - paragraph: Enter a valid email address.\n      - generic:\n        - generic: Address\n        - textbox \"Address\" [invalid]\n        - paragraph: Address is required.\n      - generic:\n        - generic: Card number\n        - textbox \"Card number\" [invalid]\n        - paragraph: Card number must be 16 digits.\n      - button \"Place order\"\n      - status: Please fix the highlighted fields.\n    - paragraph:\n      - link \"Back to cart\":\n        - /url: /cart\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly validated the empty input fields and displayed appropriate error messages to the user.",
+          "evidenceQuote": "Please fix the highlighted fields."
+        },
+        {
+          "set": "very long address",
+          "evidence": {
+            "status": 201,
+            "url": "http://localhost:3000/checkout",
+            "requests": ["[POST] http://localhost:3000/api/checkout => [201] Created"],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "- status: \"Order #1002 confirmed. Total $49.00.\"\n---\n    - heading \"Checkout\" [level=1]\n    - region \"Order summary\":\n      - heading \"Order summary\" [level=2]\n      - list:\n        - listitem: 1 × Canvas Backpack – $49.00\n      - paragraph: \"Total: $49.00\"\n    - heading \"Payment details\" [level=2]\n    - paragraph: \"This is a demo: no real payment is taken. Use any 16-digit card number.\"\n    - generic:\n      - generic:\n        - generic: Full name\n        - textbox \"Full name\"\n      - generic:\n        - generic: Email\n        - textbox \"Email\"\n      - generic:\n        - generic: Address\n        - textbox \"Address\"\n      - generic:\n        - generic: Card number\n        - textbox \"Card number\"\n      - button \"Place order\"\n      - status: \"Order #1002 confirmed. Total $49.00.\"\n    - paragraph:\n      - link \"Back to cart\":\n        - /url: /cart\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The checkout process successfully handled a long address input and confirmed the order.",
+          "evidenceQuote": "Order #1002 confirmed. Total $49.00."
+        },
+        {
+          "set": "unicode in name",
+          "evidence": {
+            "status": 201,
+            "url": "http://localhost:3000/checkout",
+            "requests": ["[POST] http://localhost:3000/api/checkout => [201] Created"],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "- status: \"Order #1003 confirmed. Total $49.00.\"\n---\n    - heading \"Checkout\" [level=1]\n    - region \"Order summary\":\n      - heading \"Order summary\" [level=2]\n      - list:\n        - listitem: 1 × Canvas Backpack – $49.00\n      - paragraph: \"Total: $49.00\"\n    - heading \"Payment details\" [level=2]\n    - paragraph: \"This is a demo: no real payment is taken. Use any 16-digit card number.\"\n    - generic:\n      - generic:\n        - generic: Full name\n        - textbox \"Full name\"\n      - generic:\n        - generic: Email\n        - textbox \"Email\"\n      - generic:\n        - generic: Address\n        - textbox \"Address\"\n      - generic:\n        - generic: Card number\n        - textbox \"Card number\"\n      - button \"Place order\"\n      - status: \"Order #1003 confirmed. Total $49.00.\"\n    - paragraph:\n      - link \"Back to cart\":\n        - /url: /cart\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The checkout process successfully handled unicode characters in the name field and confirmed the order.",
+          "evidenceQuote": "Order #1003 confirmed. Total $49.00."
+        },
+        {
+          "set": "invalid email format",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/checkout",
+            "requests": ["[POST] http://localhost:3000/api/checkout => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/checkout => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/checkout:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n    - heading \"Checkout\" [level=1]\n    - region \"Order summary\":\n      - heading \"Order summary\" [level=2]\n      - list:\n        - listitem: 1 × Canvas Backpack – $49.00\n      - paragraph: \"Total: $49.00\"\n    - heading \"Payment details\" [level=2]\n    - paragraph: \"This is a demo: no real payment is taken. Use any 16-digit card number.\"\n    - generic:\n      - generic:\n        - generic: Full name\n        - textbox \"Full name\": Jane Doe\n      - generic:\n        - generic: Email\n        - textbox \"Email\" [invalid]: jane.doe-at-example.com\n        - paragraph: Enter a valid email address.\n      - generic:\n        - generic: Address\n        - textbox \"Address\": 123 Maple Street\n      - generic:\n        - generic: Card number\n        - textbox \"Card number\": \"1234567812345678\"\n      - button \"Place order\"\n      - status: Please fix the highlighted fields.\n    - paragraph:\n      - link \"Back to cart\":\n        - /url: /cart\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected the invalid email address and provided a clear validation message to the user.",
+          "evidenceQuote": "Enter a valid email address."
+        },
+        {
+          "set": "short card number",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/checkout",
+            "requests": ["[POST] http://localhost:3000/api/checkout => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/checkout => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/checkout:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n    - heading \"Checkout\" [level=1]\n    - region \"Order summary\":\n      - heading \"Order summary\" [level=2]\n      - list:\n        - listitem: 1 × Canvas Backpack – $49.00\n      - paragraph: \"Total: $49.00\"\n    - heading \"Payment details\" [level=2]\n    - paragraph: \"This is a demo: no real payment is taken. Use any 16-digit card number.\"\n    - generic:\n      - generic:\n        - generic: Full name\n        - textbox \"Full name\": Jane Doe\n      - generic:\n        - generic: Email\n        - textbox \"Email\": jane.doe+5@example.com\n      - generic:\n        - generic: Address\n        - textbox \"Address\": 123 Maple Street\n      - generic:\n        - generic: Card number\n        - textbox \"Card number\" [invalid]: \"1234\"\n        - paragraph: Card number must be 16 digits.\n      - button \"Place order\"\n      - status: Please fix the highlighted fields.\n    - paragraph:\n      - link \"Back to cart\":\n        - /url: /cart\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected the invalid card number and provided a clear validation message to the user.",
+          "evidenceQuote": "Card number must be 16 digits."
+        }
+      ],
+      "purpose": "Complete the checkout process for items in the cart",
+      "plan": {
+        "purpose": "Complete the checkout process for items in the cart",
+        "flow": "checkout",
+        "sets": [
+          {
+            "name": "realistic",
+            "kind": "realistic",
+            "values": {
+              "Full name": "Jane Doe",
+              "Email": "jane.doe@example.com",
+              "Address": "123 Maple Street, Springfield, IL 62704",
+              "Card number": "1234567812345678"
+            }
+          },
+          {
+            "name": "empty fields",
+            "kind": "edge",
+            "values": {
+              "Full name": "",
+              "Email": "",
+              "Address": "",
+              "Card number": ""
+            }
+          },
+          {
+            "name": "very long address",
+            "kind": "edge",
+            "values": {
+              "Full name": "Jane Doe",
+              "Email": "jane.doe+2@example.com",
+              "Address": "123 Maple Street, Apartment 4B, Building 9, Complex XYZ, Springfield, IL 62704, United States of America, North America, Earth, Solar System, Milky Way Galaxy, Local Group, Virgo Supercluster, Laniakea Supercluster, Observable Universe, Multiverse Sector 7, Dimension 42, Reality Prime, Base Layer, Core Reality, Origin Point, Alpha Quadrant, Sector 001.",
+              "Card number": "1234567812345678"
+            }
+          },
+          {
+            "name": "unicode in name",
+            "kind": "edge",
+            "values": {
+              "Full name": "Jänë Døe 🚀",
+              "Email": "jane.doe+3@example.com",
+              "Address": "123 Maple Street",
+              "Card number": "1234567812345678"
+            }
+          },
+          {
+            "name": "invalid email format",
+            "kind": "edge",
+            "values": {
+              "Full name": "Jane Doe",
+              "Email": "jane.doe-at-example.com",
+              "Address": "123 Maple Street",
+              "Card number": "1234567812345678"
+            }
+          },
+          {
+            "name": "short card number",
+            "kind": "edge",
+            "values": {
+              "Full name": "Jane Doe",
+              "Email": "jane.doe+5@example.com",
+              "Address": "123 Maple Street",
+              "Card number": "1234"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "13d4bc7346ed",
+      "pageId": "1457fdd710d8",
+      "url": "http://localhost:3000/login",
+      "fields": [
+        {
+          "label": "Email",
+          "role": "textbox",
+          "name": "email",
+          "required": true,
+          "type": "email"
+        },
+        {
+          "label": "Password",
+          "role": "textbox",
+          "name": "password",
+          "required": true,
+          "type": "password"
+        }
+      ],
+      "actionLog": [
+        {
+          "tool": "browser_navigate",
+          "args": {
+            "url": "http://localhost:3000/login"
+          },
+          "ok": true,
+          "summary": "await page.goto('http://localhost:3000/login');",
+          "ms": 43,
+          "code": ["await page.goto('http://localhost:3000/login');"]
+        },
+        {
+          "tool": "browser_snapshot",
+          "args": {},
+          "ok": true,
+          "summary": "- Page URL: http://localhost:3000/login",
+          "ms": 6
+        },
+        {
+          "tool": "browser_fill_form",
+          "args": {
+            "fields": [
+              {
+                "name": "Email",
+                "type": "textbox",
+                "target": "f13e31",
+                "value": "demo@bugzoo.test",
+                "element": "Email textbox"
+              },
+              {
+                "name": "Password",
+                "type": "textbox",
+                "target": "f13e34",
+                "value": "bugzoo-demo-1",
+                "element": "Password textbox"
+              }
+            ]
+          },
+          "ok": true,
+          "summary": "await page.getByRole('textbox', { name: 'Email' }).fill('demo@bugzoo.test');",
+          "ms": 24,
+          "code": [
+            "await page.getByRole('textbox', { name: 'Email' }).fill('demo@bugzoo.test');",
+            "await page.getByRole('textbox', { name: 'Password' }).fill('bugzoo-demo-1');"
+          ]
+        },
+        {
+          "tool": "browser_click",
+          "args": {
+            "target": "f13e35"
+          },
+          "ok": true,
+          "summary": "await page.getByRole('button', { name: 'Log in' }).click();",
+          "ms": 1061,
+          "code": ["await page.getByRole('button', { name: 'Log in' }).click();"]
+        },
+        {
+          "tool": "browser_snapshot",
+          "args": {},
+          "ok": true,
+          "summary": "- Page URL: http://localhost:3000/login",
+          "ms": 10
+        }
+      ],
+      "results": [
+        {
+          "set": "realistic",
+          "evidence": {
+            "status": 200,
+            "url": "http://localhost:3000/login",
+            "requests": ["[POST] http://localhost:3000/api/login => [200] OK"],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "- status: Welcome back, Demo Shopper!\n---\n          - button \"More\"\n  - main:\n    - heading \"Log in\" [level=1]\n    - paragraph:\n      - text: \"Demo account:\"\n      - strong: demo@bugzoo.test\n      - text: /\n      - strong: bugzoo-demo-1\n    - generic:\n      - generic:\n        - generic: Email\n        - textbox \"Email\"\n      - generic:\n        - generic: Password\n        - textbox \"Password\"\n      - button \"Log in\"\n      - status: Welcome back, Demo Shopper!\n    - paragraph:\n      - text: New here?\n      - link \"Create an account\":\n        - /url: /signup\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The login was successful as indicated by the status message welcoming the user.",
+          "evidenceQuote": "Welcome back, Demo Shopper!"
+        },
+        {
+          "set": "empty fields",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/login",
+            "requests": ["[POST] http://localhost:3000/api/login => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/login => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/login:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n          - button \"More\"\n  - main:\n    - heading \"Log in\" [level=1]\n    - paragraph:\n      - text: \"Demo account:\"\n      - strong: demo@bugzoo.test\n      - text: /\n      - strong: bugzoo-demo-1\n    - generic:\n      - generic:\n        - generic: Email\n        - textbox \"Email\" [invalid]\n        - paragraph: Enter a valid email address.\n      - generic:\n        - generic: Password\n        - textbox \"Password\" [invalid]\n        - paragraph: Password is required.\n      - button \"Log in\"\n      - status: Please fix the highlighted fields.\n    - paragraph:\n      - text: New here?\n      - link \"Create an account\":\n        - /url: /signup\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected empty input with appropriate validation messages for both fields.",
+          "evidenceQuote": "Please fix the highlighted fields."
+        },
+        {
+          "set": "invalid email format",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/login",
+            "requests": ["[POST] http://localhost:3000/api/login => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/login => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/login:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n          - button \"More\"\n  - main:\n    - heading \"Log in\" [level=1]\n    - paragraph:\n      - text: \"Demo account:\"\n      - strong: demo@bugzoo.test\n      - text: /\n      - strong: bugzoo-demo-1\n    - generic:\n      - generic:\n        - generic: Email\n        - textbox \"Email\" [invalid]: not-an-email\n        - paragraph: Enter a valid email address.\n      - generic:\n        - generic: Password\n        - textbox \"Password\": password12345\n      - button \"Log in\"\n      - status: Please fix the highlighted fields.\n    - paragraph:\n      - text: New here?\n      - link \"Create an account\":\n        - /url: /signup\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected the invalid email format with a validation message and did not crash.",
+          "evidenceQuote": "Enter a valid email address."
+        },
+        {
+          "set": "very long password",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/login",
+            "requests": ["[POST] http://localhost:3000/api/login => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/login => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/login:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n          - button \"More\"\n  - main:\n    - heading \"Log in\" [level=1]\n    - paragraph:\n      - text: \"Demo account:\"\n      - strong: demo@bugzoo.test\n      - text: /\n      - strong: bugzoo-demo-1\n    - generic:\n      - generic:\n        - generic: Email\n        - textbox \"Email\": test@example.com\n      - generic:\n        - generic: Password\n        - textbox \"Password\" [invalid]: averylongpasswordthatisdefinitelymorethanthreehundredcharacterslongandshouldtesttheinputfieldlimitationsifanyexistinthisformbecauseitistoolongtobeareasonablepasswordbutitisperfectforanedgecasecheckthatensuresthesystemhandleslonginputswithoutcrashingortruncatingunexpectedlyinawaythatbreaksauthentication\n        - paragraph: Password must be 200 characters or fewer.\n      - button \"Log in\"\n      - status: Please fix the highlighted fields.\n    - paragraph:\n      - text: New here?\n      - link \"Create an account\":\n        - /url: /signup\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected the input with a clear validation message when the password exceeded the character limit.",
+          "evidenceQuote": "Password must be 200 characters or fewer."
+        },
+        {
+          "set": "unicode and emoji",
+          "evidence": {
+            "status": 401,
+            "url": "http://localhost:3000/login",
+            "requests": ["[POST] http://localhost:3000/api/login => [401] Unauthorized"],
+            "failedRequests": ["[POST] http://localhost:3000/api/login => [401] Unauthorized"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:3000/api/login:1"
+            ],
+            "snapshotExcerpt": "- status: Email or password is incorrect.\n---\n          - button \"More\"\n  - main:\n    - heading \"Log in\" [level=1]\n    - paragraph:\n      - text: \"Demo account:\"\n      - strong: demo@bugzoo.test\n      - text: /\n      - strong: bugzoo-demo-1\n    - generic:\n      - generic:\n        - generic: Email\n        - textbox \"Email\": user@example.com\n      - generic:\n        - generic: Password\n        - textbox \"Password\": password🚀🔥✨\n      - button \"Log in\"\n      - status: Email or password is incorrect.\n    - paragraph:\n      - text: New here?\n      - link \"Create an account\":\n        - /url: /signup\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The application correctly rejected the login attempt with a standard error message when provided with incorrect credentials.",
+          "evidenceQuote": "Email or password is incorrect."
+        },
+        {
+          "set": "whitespace only",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/login",
+            "requests": ["[POST] http://localhost:3000/api/login => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/login => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/login:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n          - button \"More\"\n  - main:\n    - heading \"Log in\" [level=1]\n    - paragraph:\n      - text: \"Demo account:\"\n      - strong: demo@bugzoo.test\n      - text: /\n      - strong: bugzoo-demo-1\n    - generic:\n      - generic:\n        - generic: Email\n        - textbox \"Email\" [invalid]\n        - paragraph: Enter a valid email address.\n      - generic:\n        - generic: Password\n        - textbox \"Password\" [invalid]\n        - paragraph: Password is required.\n      - button \"Log in\"\n      - status: Please fix the highlighted fields.\n    - paragraph:\n      - text: New here?\n      - link \"Create an account\":\n        - /url: /signup\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected the whitespace input by displaying validation messages for both the email and password fields.",
+          "evidenceQuote": "Please fix the highlighted fields."
+        }
+      ],
+      "purpose": "Log in to an existing account",
+      "plan": {
+        "purpose": "Log in to an existing account",
+        "flow": "login",
+        "sets": [
+          {
+            "name": "realistic",
+            "kind": "realistic",
+            "values": {
+              "Email": "demo@bugzoo.test",
+              "Password": "bugzoo-demo-1"
+            }
+          },
+          {
+            "name": "empty fields",
+            "kind": "edge",
+            "values": {
+              "Email": "",
+              "Password": ""
+            }
+          },
+          {
+            "name": "invalid email format",
+            "kind": "edge",
+            "values": {
+              "Email": "not-an-email",
+              "Password": "password12345"
+            }
+          },
+          {
+            "name": "very long password",
+            "kind": "edge",
+            "values": {
+              "Email": "test@example.com",
+              "Password": "averylongpasswordthatisdefinitelymorethanthreehundredcharacterslongandshouldtesttheinputfieldlimitationsifanyexistinthisformbecauseitistoolongtobeareasonablepasswordbutitisperfectforanedgecasecheckthatensuresthesystemhandleslonginputswithoutcrashingortruncatingunexpectedlyinawaythatbreaksauthentication"
+            }
+          },
+          {
+            "name": "unicode and emoji",
+            "kind": "edge",
+            "values": {
+              "Email": "user@example.com",
+              "Password": "password🚀🔥✨"
+            }
+          },
+          {
+            "name": "whitespace only",
+            "kind": "edge",
+            "values": {
+              "Email": "   ",
+              "Password": "   "
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "51030eb19c1b",
+      "pageId": "db397a4d92e6",
+      "url": "http://localhost:3000/products/1",
+      "fields": [
+        {
+          "label": "Quantity",
+          "role": "spinbutton",
+          "name": "qty",
+          "required": true,
+          "type": "number"
+        }
+      ],
+      "actionLog": [
+        {
+          "tool": "browser_navigate",
+          "args": {
+            "url": "http://localhost:3000/products/1"
+          },
+          "ok": true,
+          "summary": "await page.goto('http://localhost:3000/products/1');",
+          "ms": 42,
+          "code": ["await page.goto('http://localhost:3000/products/1');"]
+        },
+        {
+          "tool": "browser_snapshot",
+          "args": {},
+          "ok": true,
+          "summary": "- Page URL: http://localhost:3000/products/1",
+          "ms": 5
+        },
+        {
+          "tool": "browser_fill_form",
+          "args": {
+            "fields": [
+              {
+                "type": "textbox",
+                "target": "f19e35",
+                "value": "1",
+                "name": "Quantity"
+              }
+            ]
+          },
+          "ok": true,
+          "summary": "await page.getByRole('spinbutton', { name: 'Quantity' }).fill('1');",
+          "ms": 21,
+          "code": ["await page.getByRole('spinbutton', { name: 'Quantity' }).fill('1');"]
+        },
+        {
+          "tool": "browser_click",
+          "args": {
+            "target": "f19e36"
+          },
+          "ok": true,
+          "summary": "await page.getByRole('button', { name: 'Add to cart' }).click();",
+          "ms": 1072,
+          "code": ["await page.getByRole('button', { name: 'Add to cart' }).click();"]
+        },
+        {
+          "tool": "browser_snapshot",
+          "args": {},
+          "ok": true,
+          "summary": "- Page URL: http://localhost:3000/products/1",
+          "ms": 17
+        }
+      ],
+      "results": [
+        {
+          "set": "realistic",
+          "evidence": {
+            "status": 201,
+            "url": "http://localhost:3000/products/1",
+            "requests": ["[POST] http://localhost:3000/api/cart => [201] Created"],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "- status: \"Added 1 × Canvas Backpack ($49.00). Cart total: $98.00.\"\n---\n  - main:\n    - paragraph:\n      - link \"← Back to products\":\n        - /url: /products\n    - generic:\n      - heading \"Canvas Backpack\" [level=1]\n      - paragraph: $49.00\n      - paragraph: A 20-litre everyday backpack with a padded laptop sleeve.\n      - generic:\n        - generic:\n          - generic: Quantity\n          - spinbutton \"Quantity\": \"1\"\n        - button \"Add to cart\"\n        - status: \"Added 1 × Canvas Backpack ($49.00). Cart total: $98.00.\"\n      - paragraph:\n        - link \"View cart\":\n          - /url: /cart\n    - region \"Reviews\":\n      - heading \"Reviews\" [level=2]\n      - paragraph: Reviews are unavailable right now.\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "unexpected",
+          "category": "wrong-result",
+          "reason": "The cart total is incorrect because adding one item priced at $49.00 resulted in a total of $98.00.",
+          "evidenceQuote": "Added 1 × Canvas Backpack ($49.00). Cart total: $98.00."
+        },
+        {
+          "set": "empty quantity",
+          "evidence": {
+            "status": 201,
+            "url": "http://localhost:3000/products/1",
+            "requests": ["[POST] http://localhost:3000/api/cart => [201] Created"],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "- status: \"Added 0 × Canvas Backpack ($0.00). Cart total: $98.00.\"\n---\n  - main:\n    - paragraph:\n      - link \"← Back to products\":\n        - /url: /products\n    - generic:\n      - heading \"Canvas Backpack\" [level=1]\n      - paragraph: $49.00\n      - paragraph: A 20-litre everyday backpack with a padded laptop sleeve.\n      - generic:\n        - generic:\n          - generic: Quantity\n          - spinbutton \"Quantity\"\n        - button \"Add to cart\"\n        - status: \"Added 0 × Canvas Backpack ($0.00). Cart total: $98.00.\"\n      - paragraph:\n        - link \"View cart\":\n          - /url: /cart\n    - region \"Reviews\":\n      - heading \"Reviews\" [level=2]\n      - paragraph: Reviews are unavailable right now.\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "unexpected",
+          "category": "accepted-invalid",
+          "reason": "The form accepted an empty quantity input, resulting in an invalid cart update of 0 items.",
+          "evidenceQuote": "Added 0 × Canvas Backpack ($0.00). Cart total: $98.00."
+        },
+        {
+          "set": "zero quantity",
+          "evidence": {
+            "status": 201,
+            "url": "http://localhost:3000/products/1",
+            "requests": ["[POST] http://localhost:3000/api/cart => [201] Created"],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "- status: \"Added 0 × Canvas Backpack ($0.00). Cart total: $98.00.\"\n---\n  - main:\n    - paragraph:\n      - link \"← Back to products\":\n        - /url: /products\n    - generic:\n      - heading \"Canvas Backpack\" [level=1]\n      - paragraph: $49.00\n      - paragraph: A 20-litre everyday backpack with a padded laptop sleeve.\n      - generic:\n        - generic:\n          - generic: Quantity\n          - spinbutton \"Quantity\": \"0\"\n        - button \"Add to cart\"\n        - status: \"Added 0 × Canvas Backpack ($0.00). Cart total: $98.00.\"\n      - paragraph:\n        - link \"View cart\":\n          - /url: /cart\n    - region \"Reviews\":\n      - heading \"Reviews\" [level=2]\n      - paragraph: Reviews are unavailable right now.\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "unexpected",
+          "category": "accepted-invalid",
+          "reason": "The system accepted a quantity of zero, which is logically invalid for adding an item to a cart.",
+          "evidenceQuote": "Added 0 × Canvas Backpack ($0.00). Cart total: $98.00."
+        },
+        {
+          "set": "negative quantity",
+          "evidence": {
+            "status": 201,
+            "url": "http://localhost:3000/products/1",
+            "requests": ["[POST] http://localhost:3000/api/cart => [201] Created"],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "- status: \"Added -5 × Canvas Backpack (-$245.00). Cart total: -$147.00.\"\n---\n  - main:\n    - paragraph:\n      - link \"← Back to products\":\n        - /url: /products\n    - generic:\n      - heading \"Canvas Backpack\" [level=1]\n      - paragraph: $49.00\n      - paragraph: A 20-litre everyday backpack with a padded laptop sleeve.\n      - generic:\n        - generic:\n          - generic: Quantity\n          - spinbutton \"Quantity\": \"-5\"\n        - button \"Add to cart\"\n        - status: \"Added -5 × Canvas Backpack (-$245.00). Cart total: -$147.00.\"\n      - paragraph:\n        - link \"View cart\":\n          - /url: /cart\n    - region \"Reviews\":\n      - heading \"Reviews\" [level=2]\n      - paragraph: Reviews are unavailable right now.\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "unexpected",
+          "category": "accepted-invalid",
+          "reason": "The form accepted a negative quantity, resulting in a negative cart total.",
+          "evidenceQuote": "Added -5 × Canvas Backpack (-$245.00). Cart total: -$147.00."
+        },
+        {
+          "set": "very large quantity",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/products/1",
+            "requests": ["[POST] http://localhost:3000/api/cart => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/cart => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/cart:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n  - main:\n    - paragraph:\n      - link \"← Back to products\":\n        - /url: /products\n    - generic:\n      - heading \"Canvas Backpack\" [level=1]\n      - paragraph: $49.00\n      - paragraph: A 20-litre everyday backpack with a padded laptop sleeve.\n      - generic:\n        - generic:\n          - generic: Quantity\n          - spinbutton \"Quantity\" [invalid]: \"999999999999999\"\n          - paragraph: Quantity must be a whole number from 1 to 99.\n        - button \"Add to cart\"\n        - status: Please fix the highlighted fields.\n      - paragraph:\n        - link \"View cart\":\n          - /url: /cart\n    - region \"Reviews\":\n      - heading \"Reviews\" [level=2]\n      - paragraph: Reviews are unavailable right now.\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected the excessively large quantity with a clear validation message.",
+          "evidenceQuote": "Quantity must be a whole number from 1 to 99."
+        },
+        {
+          "set": "non-numeric input",
+          "verdict": "error",
+          "reason": "replay stopped: browser_fill_form failed: Error: browserBackend.callTool: Error: Cannot type text into input[type=number]",
+          "evidence": {
+            "consoleErrors": [],
+            "failedRequests": []
+          }
+        }
+      ],
+      "purpose": "Add a product to the cart",
+      "plan": {
+        "purpose": "Add a product to the cart",
+        "flow": "add-to-cart",
+        "sets": [
+          {
+            "name": "realistic",
+            "kind": "realistic",
+            "values": {
+              "Quantity": "1"
+            }
+          },
+          {
+            "name": "empty quantity",
+            "kind": "edge",
+            "values": {
+              "Quantity": ""
+            }
+          },
+          {
+            "name": "zero quantity",
+            "kind": "edge",
+            "values": {
+              "Quantity": "0"
+            }
+          },
+          {
+            "name": "negative quantity",
+            "kind": "edge",
+            "values": {
+              "Quantity": "-5"
+            }
+          },
+          {
+            "name": "very large quantity",
+            "kind": "edge",
+            "values": {
+              "Quantity": "999999999999999"
+            }
+          },
+          {
+            "name": "non-numeric input",
+            "kind": "edge",
+            "values": {
+              "Quantity": "abc"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "24854531a3b6",
+      "pageId": "10a16e3cd4c5",
+      "url": "http://localhost:3000/contact",
+      "fields": [
+        {
+          "label": "name",
+          "role": "textbox",
+          "name": "name",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "label": "email",
+          "role": "textbox",
+          "name": "email",
+          "required": true,
+          "type": "email"
+        },
+        {
+          "label": "message",
+          "role": "textbox",
+          "name": "message",
+          "required": true,
+          "type": "textarea"
+        }
+      ],
+      "actionLog": [
+        {
+          "tool": "browser_navigate",
+          "args": {
+            "url": "http://localhost:3000/contact"
+          },
+          "ok": true,
+          "summary": "await page.goto('http://localhost:3000/contact');",
+          "ms": 37,
+          "code": ["await page.goto('http://localhost:3000/contact');"]
+        },
+        {
+          "tool": "browser_snapshot",
+          "args": {},
+          "ok": true,
+          "summary": "- Page URL: http://localhost:3000/contact",
+          "ms": 6
+        },
+        {
+          "tool": "browser_fill_form",
+          "args": {
+            "fields": [
+              {
+                "element": "Your name",
+                "name": "name",
+                "type": "textbox",
+                "target": "f25e29",
+                "value": "Jane Doe"
+              },
+              {
+                "element": "Your email",
+                "type": "textbox",
+                "name": "email",
+                "value": "jane.doe@example.com",
+                "target": "f25e32"
+              },
+              {
+                "element": "Message",
+                "name": "message",
+                "type": "textbox",
+                "target": "f25e35",
+                "value": "I have a question about my recent order #12345. Could you please provide an update on the shipping status?"
+              }
+            ]
+          },
+          "ok": true,
+          "summary": "await page.locator('#name').fill('Jane Doe');",
+          "ms": 31,
+          "code": [
+            "await page.locator('#name').fill('Jane Doe');",
+            "await page.locator('#email').fill('jane.doe@example.com');",
+            "await page.locator('#message').fill('I have a question about my recent order #12345. Could you please provide an update on the shipping status?');"
+          ]
+        },
+        {
+          "tool": "browser_click",
+          "args": {
+            "target": "f25e36"
+          },
+          "ok": true,
+          "summary": "await page.getByRole('button', { name: 'Send message' }).click();",
+          "ms": 1054,
+          "code": ["await page.getByRole('button', { name: 'Send message' }).click();"]
+        },
+        {
+          "tool": "browser_snapshot",
+          "args": {},
+          "ok": true,
+          "summary": "- Page URL: http://localhost:3000/contact",
+          "ms": 16
+        }
+      ],
+      "results": [
+        {
+          "set": "realistic",
+          "evidence": {
+            "status": 200,
+            "url": "http://localhost:3000/contact",
+            "requests": ["[POST] http://localhost:3000/api/contact => [200] OK"],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "- status: Thanks, Jane Doe. We will reply within two working days.\n---\n    - heading \"Contact us\" [level=1]\n    - paragraph: Questions about an order or a product? Send us a message.\n    - generic:\n      - generic:\n        - paragraph: Your name\n        - textbox\n      - generic:\n        - paragraph: Your email\n        - textbox\n      - generic:\n        - paragraph: Message\n        - textbox\n      - button \"Send message\"\n      - status: Thanks, Jane Doe. We will reply within two working days.\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form successfully processed the realistic input and displayed a confirmation message to the user.",
+          "evidenceQuote": "Thanks, Jane Doe. We will reply within two working days."
+        },
+        {
+          "set": "empty fields",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/contact",
+            "requests": ["[POST] http://localhost:3000/api/contact => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/contact => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/contact:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n    - generic:\n      - generic:\n        - paragraph: Your name\n        - textbox [invalid]\n        - paragraph: Name is required.\n      - generic:\n        - paragraph: Your email\n        - textbox [invalid]\n        - paragraph: Enter a valid email address.\n      - generic:\n        - paragraph: Message\n        - textbox [invalid]\n        - paragraph: Message is required.\n      - button \"Send message\"\n      - status: Please fix the highlighted fields.\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected the empty input and displayed appropriate validation messages for each field.",
+          "evidenceQuote": "Please fix the highlighted fields."
+        },
+        {
+          "set": "very long message",
+          "evidence": {
+            "status": 200,
+            "url": "http://localhost:3000/contact",
+            "requests": ["[POST] http://localhost:3000/api/contact => [200] OK"],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "- status: Thanks, Tester. We will reply within two working days.\n---\n    - heading \"Contact us\" [level=1]\n    - paragraph: Questions about an order or a product? Send us a message.\n    - generic:\n      - generic:\n        - paragraph: Your name\n        - textbox\n      - generic:\n        - paragraph: Your email\n        - textbox\n      - generic:\n        - paragraph: Message\n        - textbox\n      - button \"Send message\"\n      - status: Thanks, Tester. We will reply within two working days.\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form successfully processed the long message input and displayed a confirmation message.",
+          "evidenceQuote": "Thanks, Tester. We will reply within two working days."
+        },
+        {
+          "set": "unicode and emoji",
+          "evidence": {
+            "status": 500,
+            "url": "http://localhost:3000/contact",
+            "requests": ["[POST] http://localhost:3000/api/contact => [500] Internal Server Error"],
+            "failedRequests": [
+              "[POST] http://localhost:3000/api/contact => [500] Internal Server Error"
+            ],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3000/api/contact:1"
+            ],
+            "snapshotExcerpt": "- status: \"RangeError: Cannot encode character U+1F600 as latin1 at encodeLatin1 (/app/lib/mailer.js:42:11) at buildMessage (/app/lib/mailer.js:87:19) at sendContactMail (/app/routes/contact.js:23:5)\"\n---\n    - heading \"Contact us\" [level=1]\n    - paragraph: Questions about an order or a product? Send us a message.\n    - generic:\n      - generic:\n        - paragraph: Your name\n        - textbox: Jäné Døe 🚀\n      - generic:\n        - paragraph: Your email\n        - textbox: jane.doe+3@example.com\n      - generic:\n        - paragraph: Message\n        - textbox: Hello! 🌟 I love your products! 🐞✨\n      - button \"Send message\"\n      - status: \"RangeError: Cannot encode character U+1F600 as latin1 at encodeLatin1 (/app/lib/mailer.js:42:11) at buildMessage (/app/lib/mailer.js:87:19) at sendContactMail (/app/routes/contact.js:23:5)\"\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "unexpected",
+          "category": "crash",
+          "reason": "The server answered the submit with a 5xx error.",
+          "evidenceQuote": "[POST] http://localhost:3000/api/contact => [500] Internal Server Error"
+        },
+        {
+          "set": "invalid email",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/contact",
+            "requests": ["[POST] http://localhost:3000/api/contact => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/contact => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/contact:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n    - paragraph: Questions about an order or a product? Send us a message.\n    - generic:\n      - generic:\n        - paragraph: Your name\n        - textbox: Jane Doe\n      - generic:\n        - paragraph: Your email\n        - textbox [invalid]: not-an-email\n        - paragraph: Enter a valid email address.\n      - generic:\n        - paragraph: Message\n        - textbox: Testing invalid email format.\n      - button \"Send message\"\n      - status: Please fix the highlighted fields.\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected the invalid email address with a validation message and a 400 status code.",
+          "evidenceQuote": "Enter a valid email address."
+        },
+        {
+          "set": "whitespace only",
+          "evidence": {
+            "status": 400,
+            "url": "http://localhost:3000/contact",
+            "requests": ["[POST] http://localhost:3000/api/contact => [400] Bad Request"],
+            "failedRequests": ["[POST] http://localhost:3000/api/contact => [400] Bad Request"],
+            "consoleErrors": [
+              "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/contact:1"
+            ],
+            "snapshotExcerpt": "- status: Please fix the highlighted fields.\n---\n    - generic:\n      - generic:\n        - paragraph: Your name\n        - textbox [invalid]\n        - paragraph: Name is required.\n      - generic:\n        - paragraph: Your email\n        - textbox [invalid]\n        - paragraph: Enter a valid email address.\n      - generic:\n        - paragraph: Message\n        - textbox [invalid]\n        - paragraph: Message is required.\n      - button \"Send message\"\n      - status: Please fix the highlighted fields.\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The form correctly rejected whitespace-only input by displaying validation messages for each field.",
+          "evidenceQuote": "Name is required. Enter a valid email address. Message is required."
+        }
+      ],
+      "purpose": "Send a contact message to the support team",
+      "plan": {
+        "purpose": "Send a contact message to the support team",
+        "sets": [
+          {
+            "name": "realistic",
+            "kind": "realistic",
+            "values": {
+              "name": "Jane Doe",
+              "email": "jane.doe@example.com",
+              "message": "I have a question about my recent order #12345. Could you please provide an update on the shipping status?"
+            }
+          },
+          {
+            "name": "empty fields",
+            "kind": "edge",
+            "values": {
+              "name": "",
+              "email": "",
+              "message": ""
+            }
+          },
+          {
+            "name": "very long message",
+            "kind": "edge",
+            "values": {
+              "name": "Tester",
+              "email": "test@example.com",
+              "message": "This is a very long message intended to test the input field capacity. It repeats this sentence many times to ensure that the system handles large amounts of text without crashing or truncating unexpectedly. This is a very long message intended to test the input field capacity. It repeats this sentence many times to ensure that the system handles large amounts of text without crashing or truncating unexpectedly. This is a very long message intended to test the input field capacity. It repeats this sentence many times to ensure that the system handles large amounts of text without crashing or truncating unexpectedly."
+            }
+          },
+          {
+            "name": "unicode and emoji",
+            "kind": "edge",
+            "values": {
+              "name": "Jäné Døe 🚀",
+              "email": "jane.doe+3@example.com",
+              "message": "Hello! 🌟 I love your products! 🐞✨"
+            }
+          },
+          {
+            "name": "invalid email",
+            "kind": "edge",
+            "values": {
+              "name": "Jane Doe",
+              "email": "not-an-email",
+              "message": "Testing invalid email format."
+            }
+          },
+          {
+            "name": "whitespace only",
+            "kind": "edge",
+            "values": {
+              "name": "   ",
+              "email": "   ",
+              "message": "   "
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "61ad9c77679b",
+      "pageId": "494c04f4cf83",
+      "url": "http://localhost:3000/search",
+      "fields": [
+        {
+          "label": "Search products",
+          "role": "searchbox",
+          "name": "q",
+          "required": false,
+          "type": "search"
+        }
+      ],
+      "actionLog": [
+        {
+          "tool": "browser_navigate",
+          "args": {
+            "url": "http://localhost:3000/search"
+          },
+          "ok": true,
+          "summary": "await page.goto('http://localhost:3000/search');",
+          "ms": 4051,
+          "code": ["await page.goto('http://localhost:3000/search');"]
+        },
+        {
+          "tool": "browser_snapshot",
+          "args": {},
+          "ok": true,
+          "summary": "- Page URL: http://localhost:3000/search",
+          "ms": 5
+        },
+        {
+          "tool": "browser_navigate",
+          "args": {
+            "url": "http://localhost:3000/search"
+          },
+          "ok": true,
+          "summary": "await page.goto('http://localhost:3000/search');",
+          "ms": 4051,
+          "code": ["await page.goto('http://localhost:3000/search');"]
+        },
+        {
+          "tool": "browser_fill_form",
+          "args": {
+            "fields": [
+              {
+                "type": "textbox",
+                "value": "hiking boots",
+                "target": "f31e27",
+                "name": "Search products"
+              }
+            ]
+          },
+          "ok": false,
+          "summary": "Error: Ref f31e27 not found in the current page snapshot. Try capturing new snapshot.",
+          "ms": 1
+        },
+        {
+          "tool": "browser_snapshot",
+          "args": {},
+          "ok": true,
+          "summary": "- Page URL: http://localhost:3000/search",
+          "ms": 5
+        },
+        {
+          "tool": "browser_fill_form",
+          "args": {
+            "fields": [
+              {
+                "type": "textbox",
+                "name": "Search products",
+                "target": "f32e27",
+                "value": "hiking boots"
+              }
+            ]
+          },
+          "ok": true,
+          "summary": "await page.getByRole('searchbox', { name: 'Search products' }).fill('hiking boots');",
+          "ms": 20,
+          "code": [
+            "await page.getByRole('searchbox', { name: 'Search products' }).fill('hiking boots');"
+          ]
+        },
+        {
+          "tool": "browser_click",
+          "args": {
+            "target": "f32e28"
+          },
+          "ok": true,
+          "summary": "await page.getByRole('button', { name: 'Search' }).click();",
+          "ms": 4614,
+          "code": ["await page.getByRole('button', { name: 'Search' }).click();"]
+        }
+      ],
+      "results": [
+        {
+          "set": "realistic",
+          "evidence": {
+            "url": "http://localhost:3000/search?q=hiking+boots",
+            "requests": [],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "          - link \"Log in\":\n            - /url: /login\n        - listitem:\n          - link \"Sign up\":\n            - /url: /signup\n        - listitem:\n          - button \"More\"\n  - main:\n    - heading \"Search\" [level=1]\n    - search:\n      - generic: Search products\n      - searchbox \"Search products\": hiking boots\n      - button \"Search\"\n    - heading \"0 results for “hiking boots”\" [level=2]\n    - paragraph: No products match your search.\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The search form functioned correctly by processing the input and returning a valid result page indicating no products were found.",
+          "evidenceQuote": "0 results for “hiking boots”"
+        },
+        {
+          "set": "empty search",
+          "evidence": {
+            "url": "http://localhost:3000/search?q=",
+            "requests": [],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "          - link \"Log in\":\n            - /url: /login\n        - listitem:\n          - link \"Sign up\":\n            - /url: /signup\n        - listitem:\n          - button \"More\"\n  - main:\n    - heading \"Search\" [level=1]\n    - search:\n      - generic: Search products\n      - searchbox \"Search products\"\n      - button \"Search\"\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "Submitting an empty search query is a standard behavior that typically results in a search results page with no filters or a prompt to enter a term.",
+          "evidenceQuote": "/search?q="
+        },
+        {
+          "set": "very long query",
+          "evidence": {
+            "url": "http://localhost:3000/search?q=Lorem+ipsum+dolor+sit+amet%2C+consectetur+adipiscing+elit.+Sed+do+eiusmod+tempor+incididunt+ut+labore+et+dolore+magna+aliqua.+Ut+enim+ad+minim+veniam%2C+quis+nostrud+exercitation+ullamco+laboris+nisi+ut+aliquip+ex+ea+commodo+consequat.+Duis+aute+irure+dolor+in+reprehenderit+in+voluptate+velit+esse+cillum+dolore+eu+fugiat+nulla+pariatur.+Excepteur+sint+occaecat+cupidatat+non+proident%2C+sunt+in+culpa+qui+officia+deserunt+mollit+anim+id+est+laborum.+Sed+ut+perspiciatis+unde+omnis+iste+natus+error+sit+voluptatem+accusantium+doloremque+laudantium%2C+totam+rem+aperiam%2C+eaque+ipsa+quae+ab+illo+inventore+veritatis+et+quasi+architecto+beatae+vitae+dicta+sunt+explicabo.+Nemo+enim+ipsam+voluptatem+quia+voluptas+sit+aspernatur+aut+odit+aut+fugit%2C+sed+quia+consequuntur+magni+dolores+eos+qui+ratione+voluptatem+sequi+nesciunt.+Neque+porro+quisquam+est%2C+qui+dolorem+ipsum+quia+dolor+sit+amet%2C+consectetur%2C+adipisci+velit%2C+sed+quia+non+numquam+eius+modi+tempora+incidunt+ut+labore+et+dolore+magnam+aliquam+quaerat+voluptatem.",
+            "requests": [],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "          - link \"Log in\":\n            - /url: /login\n        - listitem:\n          - link \"Sign up\":\n            - /url: /signup\n        - listitem:\n          - button \"More\"\n  - main:\n    - heading \"Search\" [level=1]\n    - search:\n      - generic: Search products\n      - searchbox \"Search products\": Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem.\n      - button \"Search\"\n    - heading [level=2]\n    - paragraph: No products match your search.\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The search form correctly handled a very long input string by performing the search and displaying a 'no results' message without crashing.",
+          "evidenceQuote": "No products match your search."
+        },
+        {
+          "set": "unicode and emoji",
+          "evidence": {
+            "url": "http://localhost:3000/search?q=%E7%99%BB%E5%B1%B1%E9%9D%B4+%F0%9F%A5%BE",
+            "requests": [],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "          - link \"Log in\":\n            - /url: /login\n        - listitem:\n          - link \"Sign up\":\n            - /url: /signup\n        - listitem:\n          - button \"More\"\n  - main:\n    - heading \"Search\" [level=1]\n    - search:\n      - generic: Search products\n      - searchbox \"Search products\": 登山靴 🥾\n      - button \"Search\"\n    - heading \"0 results for “登山靴 🥾”\" [level=2]\n    - paragraph: No products match your search.\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "expected",
+          "category": "ok",
+          "reason": "The search form correctly processed the unicode and emoji input and displayed a valid result message indicating no matches were found.",
+          "evidenceQuote": "0 results for “登山靴 🥾”"
+        },
+        {
+          "set": "whitespace only",
+          "evidence": {
+            "url": "http://localhost:3000/search?q=+++",
+            "requests": [],
+            "failedRequests": [],
+            "consoleErrors": [],
+            "snapshotExcerpt": "          - link \"Log in\":\n            - /url: /login\n        - listitem:\n          - link \"Sign up\":\n            - /url: /signup\n        - listitem:\n          - button \"More\"\n  - main:\n    - heading \"Search\" [level=1]\n    - search:\n      - generic: Search products\n      - searchbox \"Search products\"\n      - button \"Search\"\n  - contentinfo:\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: /about-us\n      - listitem:\n        - link \"Contact\":\n          - /url: /contact\n      - listitem:\n        - link \"All products\":\n          - /url: /products\n    - paragraph: Bug Zoo Outfitters is a demo shop. Nothing here is for sale."
+          },
+          "verdict": "unexpected",
+          "category": "accepted-invalid",
+          "reason": "The search form accepted whitespace-only input, which is functionally equivalent to an empty search and should be rejected or handled gracefully.",
+          "evidenceQuote": "/search?q=+++"
+        }
+      ],
+      "purpose": "Search for products in the store",
+      "plan": {
+        "purpose": "Search for products in the store",
+        "flow": "search",
+        "sets": [
+          {
+            "name": "realistic",
+            "kind": "realistic",
+            "values": {
+              "Search products": "hiking boots"
+            }
+          },
+          {
+            "name": "empty search",
+            "kind": "edge",
+            "values": {
+              "Search products": ""
+            }
+          },
+          {
+            "name": "very long query",
+            "kind": "edge",
+            "values": {
+              "Search products": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem."
+            }
+          },
+          {
+            "name": "unicode and emoji",
+            "kind": "edge",
+            "values": {
+              "Search products": "登山靴 🥾"
+            }
+          },
+          {
+            "name": "whitespace only",
+            "kind": "edge",
+            "values": {
+              "Search products": "   "
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "id": "8d26801b0e04",
+      "url": "http://localhost:3000/",
+      "pattern": "/",
+      "title": "Home · Bug Zoo Outfitters",
+      "depth": 0,
+      "reachedBy": {
+        "kind": "start",
+        "label": "start"
+      },
+      "status": 200,
+      "loadMs": 31,
+      "formIds": [],
+      "issueIds": ["31322cee2c72"]
+    },
+    {
+      "id": "b46815fd0a92",
+      "url": "http://localhost:3000/about-us",
+      "pattern": "/about-us",
+      "title": "Page not found · Bug Zoo Outfitters",
+      "depth": 1,
+      "parentId": "8d26801b0e04",
+      "reachedBy": {
+        "kind": "link",
+        "label": "About us"
+      },
+      "status": 404,
+      "loadMs": 12,
+      "formIds": [],
+      "issueIds": ["27601c2e34cb"]
+    },
+    {
+      "id": "4058b8b47943",
+      "url": "http://localhost:3000/account",
+      "pattern": "/account",
+      "title": "Overview · Account · Bug Zoo Outfitters",
+      "depth": 1,
+      "parentId": "8d26801b0e04",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Account"
+      },
+      "status": 200,
+      "loadMs": 14,
+      "formIds": [],
+      "issueIds": ["c63c31b43af4"]
+    },
+    {
+      "id": "385b71c566e7",
+      "url": "http://localhost:3000/cart",
+      "pattern": "/cart",
+      "title": "Cart · Bug Zoo Outfitters",
+      "depth": 1,
+      "parentId": "8d26801b0e04",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Cart"
+      },
+      "status": 200,
+      "loadMs": 13,
+      "formIds": [],
+      "issueIds": ["154de942aef2"]
+    },
+    {
+      "id": "10a16e3cd4c5",
+      "url": "http://localhost:3000/contact",
+      "pattern": "/contact",
+      "title": "Contact · Bug Zoo Outfitters",
+      "depth": 1,
+      "parentId": "8d26801b0e04",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Contact"
+      },
+      "status": 200,
+      "loadMs": 13,
+      "formIds": [],
+      "issueIds": ["1fdc58f37fe7", "a36a27fde0b5"]
+    },
+    {
+      "id": "1457fdd710d8",
+      "url": "http://localhost:3000/login",
+      "pattern": "/login",
+      "title": "Log in · Bug Zoo Outfitters",
+      "depth": 1,
+      "parentId": "8d26801b0e04",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Log in"
+      },
+      "status": 200,
+      "loadMs": 10,
+      "formIds": [],
+      "issueIds": []
+    },
+    {
+      "id": "dbffe03ce883",
+      "url": "http://localhost:3000/products",
+      "pattern": "/products",
+      "title": "Products · Bug Zoo Outfitters",
+      "depth": 1,
+      "parentId": "8d26801b0e04",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Products"
+      },
+      "status": 200,
+      "loadMs": 17,
+      "formIds": [],
+      "issueIds": ["31322cee2c72"]
+    },
+    {
+      "id": "db397a4d92e6",
+      "url": "http://localhost:3000/products/1",
+      "pattern": "/products/:id",
+      "title": "Canvas Backpack · Bug Zoo Outfitters",
+      "depth": 1,
+      "parentId": "8d26801b0e04",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Canvas Backpack"
+      },
+      "status": 200,
+      "loadMs": 21,
+      "formIds": [],
+      "issueIds": [
+        "27bf49b77bc0",
+        "31322cee2c72",
+        "71da1bab7c2b",
+        "b4552f9aee4f",
+        "d4fcecfe3cae",
+        "8ddd49537421"
+      ]
+    },
+    {
+      "id": "1433b7f088b7",
+      "url": "http://localhost:3000/products/2",
+      "pattern": "/products/:id",
+      "title": "Steel Water Bottle · Bug Zoo Outfitters",
+      "depth": 1,
+      "parentId": "8d26801b0e04",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Steel Water Bottle"
+      },
+      "status": 200,
+      "loadMs": 15,
+      "formIds": [],
+      "issueIds": ["27bf49b77bc0", "31322cee2c72"]
+    },
+    {
+      "id": "dd02327474ea",
+      "url": "http://localhost:3000/products/3",
+      "pattern": "/products/:id",
+      "title": "Wool Beanie · Bug Zoo Outfitters",
+      "depth": 1,
+      "parentId": "8d26801b0e04",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Wool Beanie"
+      },
+      "status": 200,
+      "loadMs": 17,
+      "formIds": [],
+      "issueIds": ["27bf49b77bc0", "31322cee2c72"]
+    },
+    {
+      "id": "494c04f4cf83",
+      "url": "http://localhost:3000/search",
+      "pattern": "/search",
+      "title": "Search · Bug Zoo Outfitters",
+      "depth": 1,
+      "parentId": "8d26801b0e04",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Search"
+      },
+      "status": 200,
+      "loadMs": 4025,
+      "formIds": [],
+      "issueIds": ["c4a6504e1245", "d1b6509a1fda"]
+    },
+    {
+      "id": "16111d3056be",
+      "url": "http://localhost:3000/signup",
+      "pattern": "/signup",
+      "title": "Sign up · Bug Zoo Outfitters",
+      "depth": 1,
+      "parentId": "8d26801b0e04",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Sign up"
+      },
+      "status": 200,
+      "loadMs": 13,
+      "formIds": [],
+      "issueIds": ["dbe0ab333ad4"]
+    },
+    {
+      "id": "c5569670bf94",
+      "url": "http://localhost:3000/about",
+      "pattern": "/about",
+      "title": "About · Bug Zoo Outfitters",
+      "depth": 1,
+      "parentId": "8d26801b0e04",
+      "reachedBy": {
+        "kind": "menu",
+        "label": "More → About"
+      },
+      "status": 200,
+      "loadMs": 9,
+      "formIds": [],
+      "issueIds": []
+    },
+    {
+      "id": "29a6edcbc00a",
+      "url": "http://localhost:3000/press",
+      "pattern": "/press",
+      "title": "Page not found · Bug Zoo Outfitters",
+      "depth": 1,
+      "parentId": "8d26801b0e04",
+      "reachedBy": {
+        "kind": "menu",
+        "label": "More → Press"
+      },
+      "status": 404,
+      "loadMs": 12,
+      "formIds": [],
+      "issueIds": ["7d67ccfe806d"]
+    },
+    {
+      "id": "318bf67ee29d",
+      "url": "http://localhost:3000/account/orders",
+      "pattern": "/account/orders",
+      "title": "Orders · Account · Bug Zoo Outfitters",
+      "depth": 2,
+      "parentId": "4058b8b47943",
+      "reachedBy": {
+        "kind": "tab",
+        "label": "Orders"
+      },
+      "status": 200,
+      "loadMs": 13,
+      "formIds": [],
+      "issueIds": ["c63c31b43af4"]
+    },
+    {
+      "id": "07696b2cab57",
+      "url": "http://localhost:3000/account/profile",
+      "pattern": "/account/profile",
+      "title": "Profile · Account · Bug Zoo Outfitters",
+      "depth": 2,
+      "parentId": "4058b8b47943",
+      "reachedBy": {
+        "kind": "tab",
+        "label": "Profile"
+      },
+      "status": 200,
+      "loadMs": 11,
+      "formIds": [],
+      "issueIds": ["c63c31b43af4"]
+    },
+    {
+      "id": "bc8bbbd8a26e",
+      "url": "http://localhost:3000/account/settings",
+      "pattern": "/account/settings",
+      "title": "Settings · Account · Bug Zoo Outfitters",
+      "depth": 2,
+      "parentId": "4058b8b47943",
+      "reachedBy": {
+        "kind": "tab",
+        "label": "Settings"
+      },
+      "status": 200,
+      "loadMs": 13,
+      "formIds": [],
+      "issueIds": ["c63c31b43af4"]
+    },
+    {
+      "id": "55c63c2e20e8",
+      "url": "http://localhost:3000/checkout",
+      "pattern": "/checkout",
+      "title": "Checkout · Bug Zoo Outfitters",
+      "depth": 2,
+      "parentId": "385b71c566e7",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Go to checkout"
+      },
+      "status": 200,
+      "loadMs": 13,
+      "formIds": [],
+      "issueIds": ["9345c459f310"]
+    },
+    {
+      "id": "96ba35d6f088",
+      "url": "http://localhost:3000/products/4",
+      "pattern": "/products/:id",
+      "title": "Trail Runners · Bug Zoo Outfitters",
+      "depth": 2,
+      "parentId": "dbffe03ce883",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Trail Runners"
+      },
+      "status": 200,
+      "loadMs": 15,
+      "formIds": [],
+      "issueIds": ["27bf49b77bc0", "31322cee2c72"]
+    },
+    {
+      "id": "00870dffdb4b",
+      "url": "http://localhost:3000/products?page=1",
+      "pattern": "/products",
+      "title": "Products · Bug Zoo Outfitters",
+      "depth": 2,
+      "parentId": "dbffe03ce883",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Page 1"
+      },
+      "status": 200,
+      "loadMs": 16,
+      "formIds": [],
+      "issueIds": ["31322cee2c72"]
+    },
+    {
+      "id": "e224e769ab25",
+      "url": "http://localhost:3000/products?page=2",
+      "pattern": "/products",
+      "title": "Products – page 2 · Bug Zoo Outfitters",
+      "depth": 2,
+      "parentId": "dbffe03ce883",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Page 2"
+      },
+      "status": 200,
+      "loadMs": 16,
+      "formIds": [],
+      "issueIds": ["31322cee2c72"]
+    },
+    {
+      "id": "b3c530bc9369",
+      "url": "http://localhost:3000/products?page=3",
+      "pattern": "/products",
+      "title": "Server error · Bug Zoo Outfitters",
+      "depth": 2,
+      "parentId": "dbffe03ce883",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Page 3"
+      },
+      "status": 500,
+      "loadMs": 12,
+      "formIds": [],
+      "issueIds": ["f1e6fa81e5ea"]
+    },
+    {
+      "id": "e5f09e70ec14",
+      "url": "http://localhost:3000/products/5",
+      "pattern": "/products/:id",
+      "title": "Rain Jacket · Bug Zoo Outfitters",
+      "depth": 3,
+      "parentId": "e224e769ab25",
+      "reachedBy": {
+        "kind": "link",
+        "label": "Rain Jacket"
+      },
+      "status": 200,
+      "loadMs": 11,
+      "formIds": [],
+      "issueIds": ["27bf49b77bc0", "31322cee2c72"]
+    }
+  ]
+}

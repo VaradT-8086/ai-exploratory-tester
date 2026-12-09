@@ -125,6 +125,21 @@ export interface FormResult {
 
 export type FlowKind = 'signup' | 'login' | 'search' | 'add-to-cart' | 'checkout';
 
+/** One generated test of a flow and what verification made of it. Additive to section 6. */
+export interface FlowTest {
+  name: string;
+  /** Passed verification (kept in the spec). A dropped test has `ok: false` and its error. */
+  ok: boolean;
+  /** Built by a generator rule ("only <field> empty"), not from a probed input set. */
+  derived?: boolean;
+  /** The input set's name and values for the form under test (regression-proof mapping). */
+  set?: string;
+  values?: Record<string, string>;
+  /** Path of the form under test (a chained flow has several forms). */
+  form?: string;
+  error?: string;
+}
+
 export interface Flow {
   kind: FlowKind;
   formIds: string[];
@@ -132,6 +147,12 @@ export interface Flow {
   testFile?: string;
   verified: boolean;
   failReason?: string;
+  /** Every generated test, kept or dropped. Additive to section 6. */
+  tests?: FlowTest[];
+  /** Input sets that got no test, with the reason. Additive. */
+  notes?: string[];
+  /** The generated code when the spec was not verified (shown in the report only). Additive. */
+  code?: string;
 }
 
 export interface LlmUsage {

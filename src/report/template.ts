@@ -212,20 +212,55 @@ ${r.issues.map((i) => issueRow(i, pages, o)).join('\n')}
 </section>`;
 }
 
+function formsSection(r: RunResult): string {
+  const formsOn = cfg(r, 'forms', 'enabled') === true;
+  if (!r.forms.length) {
+    const text = formsOn
+      ? 'No forms were probed in this run.'
+      : 'Form probing was off for this run (--no-forms).';
+    return `<section id="forms"><h2>Forms</h2><p class="empty">${esc(text)}</p></section>`;
+  }
+  const all = r.forms.flatMap((f) => f.results);
+  const count = (v: string) => all.filter((x) => x.verdict === v).length;
+  const summary =
+    `${plural(r.forms.length, 'form')} · ${plural(all.length, 'input set')} · ` +
+    `${count('unexpected')} unexpected · ${count('error')} errors`;
+  const form = (f: RunResult['forms'][number]): string => {
+    let where = f.url;
+    try {
+      where = new URL(f.url).pathname;
+    } catch {
+      // keep the raw URL
+    }
+    const kind = (set: string) => f.plan?.sets.find((x) => x.name === set)?.kind ?? '';
+    const bad = f.results.filter((x) => x.verdict === 'unexpected').length;
+    const rows = f.results
+      .map(
+        (x) =>
+          `<tr class="v-${esc(x.verdict)}"><td>${esc(x.set)}</td><td>${esc(kind(x.set))}</td>` +
+          `<td>${esc(x.verdict)}</td><td>${esc(x.category ?? '')}</td><td>${esc(x.reason)}` +
+          (x.evidenceQuote ? `<br><q>${esc(x.evidenceQuote)}</q>` : '') +
+          `</td></tr>`,
+      )
+      .join('\n');
+    const head = `<code>${esc(where)}</code> ${esc(f.purpose ?? 'not probed')} · ${plural(f.results.length, 'set')}${bad ? ` · ${bad} unexpected` : ''}`;
+    const body = f.results.length
+      ? `<table class="issues"><thead><tr><th>Set</th><th>Kind</th><th>Verdict</th><th>Category</th><th>Reason</th></tr></thead>\n${rows}\n</table>`
+      : '<p class="empty">No input sets were run for this form.</p>';
+    return `<details class="form"${bad ? ' open' : ''}><summary>${head}</summary>\n${body}\n<p class="muted">${plural(f.actionLog.length, 'browser action')} recorded.</p></details>`;
+  };
+  return `<section id="forms"><h2>Forms</h2><p class="muted">${esc(summary)}</p>\n${r.forms.map(form).join('\n')}\n</section>`;
+}
+
 function placeholders(r: RunResult): string {
   const formsOn = cfg(r, 'forms', 'enabled') === true;
   const testsOn = cfg(r, 'tests', 'enabled') === true;
-  const forms = r.forms.length
-    ? `${plural(r.forms.length, 'form')} recorded. Detailed form results arrive with form probing.`
-    : formsOn
-      ? 'No forms were probed in this run.'
-      : 'Form probing was off for this run (--no-forms).';
   const tests = r.flows.length
     ? `${plural(r.flows.length, 'flow')} recorded. Test details arrive with test generation.`
     : testsOn && formsOn
       ? 'No tests were generated in this run.'
       : 'Test generation did not run (it needs form probing).';
-  return `<section id="forms"><h2>Forms</h2><p class="empty">${esc(forms)}</p></section>
+  return `${formsSection(r)}
 <section id="tests"><h2>Generated tests</h2><p class="empty">${esc(tests)}</p></section>`;
 }
 

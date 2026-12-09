@@ -156,6 +156,62 @@ describe('renderReport', () => {
     expect(section(html, 'tests')).toContain('Test generation did not run');
   });
 
+  it('renders probed forms with one row per input set, escaping page and LLM text', () => {
+    const r = fixtureResult();
+    r.forms = [
+      {
+        id: 'f1',
+        pageId: r.pages[0]?.id ?? 'p',
+        url: 'http://localhost:3000/contact',
+        purpose: 'Send a <message>',
+        fields: [],
+        plan: {
+          purpose: 'Send a <message>',
+          sets: [
+            { name: 'valid', kind: 'realistic', values: {} },
+            { name: 'emoji', kind: 'edge', values: {} },
+            { name: 'letters', kind: 'edge', values: {} },
+          ],
+        },
+        actionLog: [
+          { tool: 'browser_navigate', args: {}, ok: true, summary: '', ms: 1 },
+          { tool: 'browser_click', args: {}, ok: true, summary: '', ms: 1 },
+        ],
+        results: [
+          {
+            set: 'valid',
+            verdict: 'expected',
+            category: 'ok',
+            reason: 'Accepted.',
+            evidence: { consoleErrors: [], failedRequests: [] },
+          },
+          {
+            set: 'emoji',
+            verdict: 'unexpected',
+            category: 'crash',
+            reason: 'Server error.',
+            evidenceQuote: '[POST] /api/contact => [500] <b>',
+            evidence: { consoleErrors: [], failedRequests: [] },
+          },
+          {
+            set: 'letters',
+            verdict: 'error',
+            reason: 'replay stopped',
+            evidence: { consoleErrors: [], failedRequests: [] },
+          },
+        ],
+      },
+    ];
+    const html = section(render('report', r), 'forms');
+    expect(html).toContain('1 form · 3 input sets · 1 unexpected · 1 errors');
+    expect(html).toContain('<code>/contact</code> Send a &lt;message&gt; · 3 sets · 1 unexpected');
+    expect(html).toContain('<details class="form" open>');
+    expect(html).toContain('<td>emoji</td><td>edge</td><td>unexpected</td><td>crash</td>');
+    expect(html).toContain('<q>[POST] /api/contact =&gt; [500] &lt;b&gt;</q>');
+    expect(html).toContain('2 browser actions recorded.');
+    expect(html).not.toContain('<b>');
+  });
+
   it('handles an empty run', () => {
     const r = fixtureResult();
     r.pages = [];

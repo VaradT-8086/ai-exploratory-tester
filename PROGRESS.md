@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M4
-Current task: 3.9
+Current task: 3.10
 Last updated: 2026-12-09
 
 ## Task status
@@ -40,7 +40,7 @@ Last updated: 2026-12-09
 - [x] 3.6 Act
 - [x] 3.7 Replay
 - [x] 3.8 Evidence + judge
-- [ ] 3.9 Orchestrator wiring
+- [x] 3.9 Orchestrator wiring
 - [ ] 3.10 Provider gate
 - [ ] CHECKPOINT M4
 - [ ] 3.11 Flow labelling
@@ -305,6 +305,13 @@ Issues in results.json: 10
   - **Judge:** the hard rules run first (a request ≥ 500 since the submit, or an `[uncaught]`/uncaught/unhandled console error → `unexpected`, `crash`), and they skip the LLM call. Otherwise judge.v1 with `JudgeSchema` on the judge provider (`smartJudgeModel` with `--smart`), at temperature `llm.temperature`. An invalid reply gets one retry, then `LlmError`. An `unexpected` verdict without a quote, or with a quote not found in the evidence text (case, whitespace and outer quotes ignored; the input values are not searched), is downgraded to `expected`. `unexpected` + `ok` becomes `wrong-result`. The form's origin is removed from URLs in the request, so the judge's cache keys don't depend on the port. judge.v1 includes the two approved clarifications (a wrong-credentials reply to made-up logins is expected; an empty-cart message is not a crash) and is frozen from now on.
   - **Issue:** `form-unexpected`, title `<purpose>: <set> → <category>`, message `<set>: <reason>` (keeps sets apart in the fingerprint), evidence `{ set, values, reason, evidenceQuote, failedRequests, consoleErrors, category, url }`. Severity comes from the existing table (crash → critical, else major). The screenshot comes from MCP `browser_take_screenshot` (it returns the PNG inline) and is saved as `<outDir>/assets/<name>.png`, which `cleanAssets` already removes on the next run. A missing or failing tool means no screenshot.
   - **Verify (real MCP, bug-zoo `BUGS=all`, no LLM):** contact "emoji in message" → hard-rule crash on `[POST] …/api/contact => [500]`, screenshot 1280×720 PNG; signup "long name" → hard-rule crash on `[POST] …/api/signup => [500]`. Judge input for products "negative": only `[POST] /api/cart => [201] Created` (the page-load `/api/reviews/1` 500 is excluded), with `- status: "Added -1 × Canvas Backpack (-$49.00). Cart total: $49.00."` first. Signup "empty password": `[POST] /api/signup => [201] Created`, `- status: Welcome, Ada! Your account has been created.` Contact "empty name": 400 + "Please fix the highlighted fields."
+- 2026-12-09 — Task 3.9 — Orchestrator wiring (`src/agent/probe.ts`, `src/run.ts`, report Forms section):
+  - **`probeForms`** runs the M-10 pipeline per queued form, in priority order: plan → act (realistic) → evidence → judge, then for each edge set replay → evidence → judge. The form's `actionLog` is plan + act only. Replay, evidence and screenshot calls stay out of it.
+  - **Failures never stop the run.** An invalid plan or judge reply, an agent that never submits, or a page that won't open each give one `llm-error` issue for that form, and probing moves to the next form. These stop probing: `BudgetExceeded` (stop reason `max-llm-calls`/`max-time`, no issue); a daily-quota 429 (one `llm-error` "Form probing stopped"); an MCP server that crashed twice (an `llm-error` for this and every remaining form, grouped into one issue by the store); Ctrl-C between forms or sets. A replay that stops before submitting is an `error` result, not an issue.
+  - **`run.ts`:** the crawl gets its own budget with 60 % of `maxRunMinutes` when forms are on; the run budget (full time, LLM calls) goes to the meter and probing. The LLM is built before MCP starts; if that fails (no key, or real providers refused under Vitest, which is what `checks.zoo` hits) probing is skipped with a warning. MCP is closed in `finally`. `results.llm` comes from the meter; a crawl that finished `done` takes probing's `max-llm-calls`/`max-time` as the run's stop reason. New `RunDeps.llm` / `RunDeps.mcp` for tests. (A missing key was already turned into `--no-forms` at config load in 3.1; checked again through the CLI with `llm.apiKeyEnv` set to an unset variable: 23 pages, LLM "not used".)
+  - **Report:** the Forms placeholder is replaced by a summary line (forms · input sets · unexpected · errors) and one `<details>` per form: path, purpose, a row per set (set, kind, verdict, category, reason, evidence quote) and the number of recorded browser actions. A form with an unexpected result is open by default. All text is escaped. The header's LLM line (calls · cache hits · est. cost) was already there.
+  - **Integration test** `test/integration/probe.zoo.test.ts`: the full `run()` on bug-zoo `BUGS=all` scoped to `/contact`, with real MCP and a scripted FakeProvider behind the real `buildLlm` (cache + meter) in a temp cwd. Run 1: 6 provider calls (plan, 3 act, 2 judge; the emoji set is a hard-rule crash with no judge call); action log navigate/snapshot/fill_form/click with locator code; results valid → expected, emoji → unexpected crash (`[POST] …/api/contact => [500]`, RangeError in the excerpt), empty message → expected; one critical issue "Send a message to the shop: emoji in message → crash" with a screenshot; exit 1. Run 2 on the same zoo: an empty FakeProvider is never called, `0 calls · 6 cache hits`, same verdicts. About 14 s.
+  - Gate: lint, typecheck, build, `npm test` → 683 tests in 47 files.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

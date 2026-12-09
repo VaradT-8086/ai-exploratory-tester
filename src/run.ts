@@ -1,4 +1,6 @@
 import { detectForms, FormQueue } from './agent/forms.js';
+import { McpSession, type AgentMcp } from './agent/mcp.js';
+import { probeForms, type ProbeStop } from './agent/probe.js';
 import path from 'node:path';
 import { cleanAssets } from './checks/evidence.js';
 import { createPageChecks, failureFinding } from './checks/index.js';
@@ -9,6 +11,7 @@ import type { Logger } from './core/logger.js';
 import type { Issue, PageRecord, RunResult } from './core/types.js';
 import { pathOf } from './core/url.js';
 import { crawl as realCrawl } from './crawler/crawler.js';
+import { buildLlm, Meter, type Llm } from './llm/index.js';
 import { buildReport } from './report/build.js';
 import { pageTree, type TreeNode } from './report/tree.js';
 import { SEVERITY_RANK } from './store/severity.js';
@@ -26,7 +29,14 @@ export interface RunDeps {
   signals: Pick<NodeJS.EventEmitter, 'on' | 'off'>;
   /** Immediate exit on a second Ctrl-C; `process.exit` by default. */
   exit: (code: number) => void;
+  /** The LLM for form probing; `buildLlm` by default (tests pass FakeProviders). */
+  llm: (meter: Meter) => Llm;
+  /** The browser session for form probing; a Playwright MCP server by default. */
+  mcp: () => AgentMcp & { close(): Promise<void> };
 }
+
+/** Share of the time budget the crawl may use when form probing follows it. */
+export const CRAWL_TIME_SHARE = 0.6;
 
 /** Exit code of a run stopped by Ctrl-C (the shell convention, 128 + SIGINT). */
 export const INTERRUPTED_EXIT = 130;
@@ -94,6 +104,14 @@ export async function run(
   const cwd = deps.cwd ?? process.cwd();
   const signals = deps.signals ?? process;
   const exit = deps.exit ?? ((code: number) => process.exit(code));
+  const llm = deps.llm ?? ((meter: Meter) => buildLlm(cfg.llm, { meter, cwd, logger: log }));
+  const mcp =
+    deps.mcp ??
+    (() =>
+      new McpSession({
+        ...(cfg.auth.storageState && { storageState: path.resolve(cwd, cfg.auth.storageState) }),
+        log,
+      }));
 
   // First Ctrl-C: finish the current page, skip the rest, still write the results and report.
   // Second Ctrl-C: quit now (Playwright's exit hook kills the browser).
@@ -112,7 +130,7 @@ export async function run(
   };
   signals.on('SIGINT', onSigint);
   try {
-    return await pipeline(cfg, log, { stdout, crawl, cwd }, interrupt.signal);
+    return await pipeline(cfg, log, { stdout, crawl, cwd, llm, mcp }, interrupt.signal);
   } finally {
     signals.off('SIGINT', onSigint);
   }
@@ -121,16 +139,27 @@ export async function run(
 async function pipeline(
   cfg: ResolvedConfig,
   log: Logger,
-  { stdout, crawl, cwd }: Pick<RunDeps, 'stdout' | 'crawl' | 'cwd'>,
+  { stdout, crawl, cwd, llm, mcp }: Pick<RunDeps, 'stdout' | 'crawl' | 'cwd' | 'llm' | 'mcp'>,
   signal: AbortSignal,
 ): Promise<number> {
   // 1. init
   const startedAt = new Date().toISOString();
+  const maxRunMs = cfg.scope.maxRunMinutes * 60_000;
+  // The run's budget (time, LLM calls). The crawl gets its own with 60 % of the time when form
+  // probing follows it, so probing always has time left.
   const budget = new Budget({
     maxPages: cfg.scope.maxPages,
-    maxRunMs: cfg.scope.maxRunMinutes * 60_000,
+    maxRunMs,
     maxLlmCalls: cfg.llm.maxLlmCalls,
   });
+  const crawlBudget = cfg.forms.enabled
+    ? new Budget({
+        maxPages: cfg.scope.maxPages,
+        maxRunMs: maxRunMs * CRAWL_TIME_SHARE,
+        maxLlmCalls: cfg.llm.maxLlmCalls,
+      })
+    : budget;
+  const meter = new Meter(budget, new Date(startedAt), (m) => log.warn(m));
   // Old screenshots and traces must not leak into this run's report (guarded: see cleanAssets).
   const removed = await cleanAssets(cfg.report.outDir, { cwd });
   if (removed) log.debug(`removed ${removed} old evidence files`);
@@ -168,7 +197,7 @@ async function pipeline(
         },
       }),
     },
-    budget,
+    crawlBudget,
     log,
     { signal },
   );
@@ -190,6 +219,45 @@ async function pipeline(
   const t2 = performance.now();
 
   // 4. forms and flows
+  let probeStop: ProbeStop | undefined;
+  const probe = async (): Promise<ProbeStop | undefined> => {
+    let models: Llm;
+    try {
+      models = llm(meter);
+    } catch (err) {
+      // No key (or real providers refused under Vitest): probing is skipped, as with --no-forms.
+      log.warn(`form probing skipped: ${(err as Error).message}`);
+      return undefined;
+    }
+    const session = mcp();
+    try {
+      const s = await probeForms(
+        store,
+        session,
+        models,
+        {
+          maxFormSets: cfg.llm.maxFormSets,
+          maxAgentSteps: cfg.llm.maxAgentSteps,
+          temperature: cfg.llm.temperature,
+          scope: cfg.scope,
+          denyRe: cfg.safety.denyRe,
+          outDir: cfg.report.outDir,
+        },
+        budget,
+        log,
+        signal,
+      );
+      const u = meter.usage();
+      log.info(
+        `forms: ${s.probed} probed, ${s.unexpected} unexpected, ${s.errors} errors · LLM ` +
+          `${u.calls} calls, ${u.cacheHits} cache hits, est. $${u.estCostUsd.toFixed(4)}` +
+          (s.stop ? ` · stopped: ${s.stop}` : ''),
+      );
+      return s.stop;
+    } finally {
+      await session.close();
+    }
+  };
   if (cfg.forms.enabled) {
     const selected = formQueue.selected(cfg.forms.maxForms);
     for (const f of selected) store.addForm(f.record);
@@ -197,7 +265,8 @@ async function pipeline(
       `forms: ${formQueue.size} found, ${selected.length} queued` +
         (selected.length ? ` (${selected.map((f) => f.kind).join(', ')})` : ''),
     );
-    log.info('form probing and test generation are not built yet (tasks 3.5–3.9)');
+    if (selected.length && !signal.aborted) probeStop = await probe();
+    log.info('test generation is not built yet (M5)');
   }
 
   // 5. persist
@@ -206,7 +275,12 @@ async function pipeline(
     finishedAt: new Date().toISOString(),
     baseURL: cfg.baseURL,
     configSummary: summariseConfig(cfg, cwd),
-    stopReason: signal.aborted ? 'interrupted' : result.stopReason,
+    stopReason: signal.aborted
+      ? 'interrupted'
+      : result.stopReason === 'done' && (probeStop === 'max-llm-calls' || probeStop === 'max-time')
+        ? probeStop
+        : result.stopReason,
+    llm: meter.usage(),
   });
   const resultsFile = await writeResults(res, cfg.report.outDir);
 

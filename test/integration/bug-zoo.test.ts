@@ -245,7 +245,7 @@ describe('bug-zoo with BUGS=none is genuinely clean', () => {
       expect((await post('/api/cart', { productId: 1, qty })).status).toBe(400);
     });
 
-    it('checkout places an order for a non-empty cart', async () => {
+    it('checkout places an order, then the cart holds the seeded item again', async () => {
       expect((await post('/api/cart', { productId: 2, qty: 2 })).status).toBe(201);
       const res = await post('/api/checkout', {
         name: 'Ada',
@@ -254,8 +254,10 @@ describe('bug-zoo with BUGS=none is genuinely clean', () => {
         card: '4242 4242 4242 4242',
       });
       expect(res.status).toBe(201);
-      const cart = (await (await fetch(`${zoo.url}/api/cart`)).json()) as { items: unknown[] };
-      expect(cart.items).toEqual([]);
+      const cart = (await (await fetch(`${zoo.url}/api/cart`)).json()) as {
+        items: { qty: number; name: string }[];
+      };
+      expect(cart.items.map((i) => [i.qty, i.name])).toEqual([[1, 'Canvas Backpack']]);
     });
   });
 });

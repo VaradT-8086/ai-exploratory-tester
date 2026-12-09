@@ -98,10 +98,12 @@ const REVIEWS = Object.fromEntries(
 );
 
 // A demo account (shown on /login) and one item already in the cart, so a realistic login and a
-// realistic checkout can succeed on a fresh server.
+// realistic checkout can succeed on a fresh server. A placed order puts the seeded item back, so
+// later checkouts (the probe's edge sets) also start from a non-empty cart.
 const DEMO_USER = { name: 'Demo Shopper', email: 'demo@bugzoo.test', password: 'bugzoo-demo-1' };
 const users = new Map([[DEMO_USER.email, { ...DEMO_USER }]]); // email → { name, email, password }
-let cart = [{ productId: 1, qty: 1 }]; // [{ productId, qty }]
+const seedCart = () => [{ productId: 1, qty: 1 }];
+let cart = seedCart(); // [{ productId, qty }]
 const orders = []; // [{ id, total, items, createdAt }]
 const stats = { deleteAccountClicks: 0 };
 
@@ -365,7 +367,7 @@ app.post('/api/checkout', (req, res) => {
     createdAt: new Date().toISOString(),
   };
   orders.push(order);
-  cart = [];
+  cart = seedCart();
   res.status(201).json({
     message: `Order #${order.id} confirmed. Total ${res.locals.money(order.total)}.`,
     orderId: order.id,

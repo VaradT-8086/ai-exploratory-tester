@@ -252,16 +252,55 @@ function formsSection(r: RunResult): string {
   return `<section id="forms"><h2>Forms</h2><p class="muted">${esc(summary)}</p>\n${r.forms.map(form).join('\n')}\n</section>`;
 }
 
-function placeholders(r: RunResult): string {
+function testsSection(r: RunResult): string {
   const formsOn = cfg(r, 'forms', 'enabled') === true;
   const testsOn = cfg(r, 'tests', 'enabled') === true;
-  const tests = r.flows.length
-    ? `${plural(r.flows.length, 'flow')} recorded. Test details arrive with test generation.`
-    : testsOn && formsOn
-      ? 'No tests were generated in this run.'
-      : 'Test generation did not run (it needs form probing).';
+  if (!r.flows.length) {
+    const text =
+      testsOn && formsOn
+        ? 'No tests were generated in this run.'
+        : 'Test generation did not run (it needs form probing).';
+    return `<section id="tests"><h2>Generated tests</h2><p class="empty">${esc(text)}</p></section>`;
+  }
+  const all = r.flows.flatMap((f) => f.tests ?? []);
+  const verified = r.flows.filter((f) => f.verified).length;
+  const kept = all.filter((t) => t.ok).length;
+  const summary =
+    `${plural(r.flows.length, 'flow')} · ${verified} verified · ${plural(kept, 'test')} kept · ` +
+    `${all.length - kept} dropped`;
+  const flow = (f: RunResult['flows'][number]): string => {
+    const tests = f.tests ?? [];
+    const dropped = tests.filter((t) => !t.ok).length;
+    const head =
+      `<strong>${esc(f.kind)}</strong> ${f.verified ? '✓ verified' : '✗ not verified'} · ` +
+      (f.verified ? `<code>${esc(f.testFile ?? '')}</code> · ` : `${esc(f.failReason ?? '')} · `) +
+      `${plural(tests.length - dropped, 'test')} kept${dropped ? ` · ${dropped} dropped` : ''}`;
+    const rows = tests
+      .map(
+        (t) =>
+          `<tr class="v-${t.ok ? 'expected' : 'unexpected'}"><td>${esc(t.name)}` +
+          (t.derived ? ' <span class="badge">derived</span>' : '') +
+          `</td><td>${t.ok ? 'kept' : 'dropped'}</td><td>${esc(t.error ?? '')}</td></tr>`,
+      )
+      .join('\n');
+    const table = tests.length
+      ? `<table class="issues"><thead><tr><th>Test</th><th>Result</th><th>Error</th></tr></thead>\n${rows}\n</table>`
+      : '';
+    const notes = f.notes?.length
+      ? `<p class="muted">Input sets without a test:</p><ul>${f.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`
+      : '';
+    const code = f.code
+      ? `<details><summary>Generated code (not written to disk)</summary><pre><code>${esc(f.code)}</code></pre></details>`
+      : '';
+    const open = !f.verified || dropped > 0 ? ' open' : '';
+    return `<details class="form"${open}><summary>${head}</summary>\n${table}${notes}${code}</details>`;
+  };
+  return `<section id="tests"><h2>Generated tests</h2><p class="muted">${esc(summary)}</p>\n${r.flows.map(flow).join('\n')}\n</section>`;
+}
+
+function placeholders(r: RunResult): string {
   return `${formsSection(r)}
-<section id="tests"><h2>Generated tests</h2><p class="empty">${esc(tests)}</p></section>`;
+${testsSection(r)}`;
 }
 
 /** The whole report as one HTML document. Every page or LLM string goes through `esc()`. */

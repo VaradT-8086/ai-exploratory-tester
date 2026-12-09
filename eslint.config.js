@@ -65,6 +65,7 @@ export default tseslint.config(
       'playwright-report/',
       '.explorer-cache/',
       'generated-tests/pending/',
+      'generated-tests/.verify-*/',
       'bug-zoo/',
     ],
   },

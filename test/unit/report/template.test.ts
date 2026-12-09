@@ -226,3 +226,51 @@ describe('renderReport', () => {
     expect(section(render(), 'summary')).toMatchSnapshot();
   });
 });
+
+describe('Generated tests section', () => {
+  it('lists every test by name, kept or dropped with its error, tags derived ones, escapes all', () => {
+    const r = fixtureResult();
+    r.flows = [
+      {
+        kind: 'signup',
+        formIds: ['f1'],
+        startUrl: 'http://localhost:3000/signup',
+        verified: true,
+        testFile: 'generated-tests/pending/bug-zoo/signup.spec.ts',
+        tests: [
+          { name: 'signup: realistic → shows "Welcome"', ok: true },
+          { name: 'signup: only Password empty (derived) → shows "x"', ok: true, derived: true },
+          { name: 'signup: <b>emoji</b>', ok: false, error: 'Timed out <5000ms>' },
+        ],
+        notes: ['"very long name" on /signup: judged unexpected (crash)'],
+      },
+      {
+        kind: 'search',
+        formIds: ['f2'],
+        startUrl: 'http://localhost:3000/search',
+        verified: false,
+        failReason: 'the happy path failed: boom',
+        code: "test('x', async () => { '<script>' });",
+        tests: [{ name: 'search: realistic', ok: false, error: 'boom' }],
+      },
+    ];
+    const html = section(render('report', r), 'tests');
+    expect(html).toContain('2 flows · 1 verified · 2 tests kept · 2 dropped');
+    expect(html).toContain('<code>generated-tests/pending/bug-zoo/signup.spec.ts</code>');
+    expect(html).toContain(
+      'only Password empty (derived) → shows &quot;x&quot; <span class="badge">derived</span>',
+    );
+    expect(html).toContain(
+      'signup: &lt;b&gt;emoji&lt;/b&gt;</td><td>dropped</td><td>Timed out &lt;5000ms&gt;',
+    );
+    expect(html).toContain('judged unexpected (crash)');
+    expect(html).toContain('✗ not verified');
+    expect(html).toContain('the happy path failed: boom');
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).not.toContain('<script>');
+  });
+
+  it('without flows it says why', () => {
+    expect(section(render(), 'tests')).toContain('<p class="empty">');
+  });
+});

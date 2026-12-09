@@ -10,3 +10,4 @@ generated-tests/pending/*
 !generated-tests/pending/.gitkeep
 .vitest
 .playwright-mcp/
+generated-tests/.verify-*

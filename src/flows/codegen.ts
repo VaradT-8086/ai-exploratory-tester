@@ -388,6 +388,17 @@ function addCase(
   });
 }
 
+const CONFIRM = /confirm|repeat|again|re-?enter|re-?type|verify/i;
+
+/** Confirmation fields of `key`: labelled like one, holding the same realistic value. */
+export function mirrorsOf(key: string, realistic: InputSet): string[] {
+  const v = realistic.values[key];
+  if (v === undefined || v === '' || CONFIRM.test(key)) return [];
+  return Object.keys(realistic.values).filter(
+    (k) => k !== key && CONFIRM.test(k) && realistic.values[k] === v,
+  );
+}
+
 /** Edge-set and derived cases for one form of the flow. */
 function formCases(b: Builder, p: Probed, prefix: string[], labelPrefix: string): void {
   for (const set of p.edges) {
@@ -422,15 +433,21 @@ function formCases(b: Builder, p: Probed, prefix: string[], labelPrefix: string)
       b.notes.push(`${routeOf(p.form.url)}: field "${field.label}" is not in the plan's sets`);
       continue;
     }
-    const values = { ...p.realistic.values, [key]: '' };
+    // A confirmation field mirrors its source: emptying the password alone would only test
+    // "passwords do not match", so its confirmation is emptied with it.
+    const mirrors = mirrorsOf(key, p.realistic);
+    const emptied = [key, ...mirrors];
+    const values = { ...p.realistic.values };
+    for (const k of emptied) values[k] = '';
+    const label = emptied.join(' + ');
     const covered = [p.realistic, ...p.edges].find((s) =>
       sameValues({ ...p.realistic.values, ...s.values }, values),
     );
     if (covered) {
-      b.notes.push(`only ${key} empty: already covered by "${covered.name}"`);
+      b.notes.push(`only ${label} empty: already covered by "${covered.name}"`);
       continue;
     }
-    const set: InputSet = { name: `only ${key} empty (derived)`, kind: 'edge', values };
+    const set: InputSet = { name: `only ${label} empty (derived)`, kind: 'edge', values };
     addCase(b, p, set, rejected, { prefix, label: `${labelPrefix}${set.name}`, derived: true });
   }
 }

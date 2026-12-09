@@ -6,6 +6,7 @@ import {
   assertion,
   buildCases,
   lit,
+  mirrorsOf,
   outcomeOf,
   rx,
   safeLocator,
@@ -130,6 +131,19 @@ describe('outcomeOf / assertion', () => {
   });
 });
 
+describe('mirrorsOf', () => {
+  it('a confirmation field with the same realistic value mirrors its source, not the reverse', () => {
+    const set = {
+      name: 'r',
+      kind: 'realistic' as const,
+      values: { Password: 'pw', 'Confirm password': 'pw', 'Repeat Email': 'x', Name: 'pw' },
+    };
+    expect(mirrorsOf('Password', set)).toEqual(['Confirm password']);
+    expect(mirrorsOf('Confirm password', set)).toEqual([]);
+    expect(mirrorsOf('Email', set)).toEqual([]);
+  });
+});
+
 describe('buildCases on the M4 run', () => {
   it('signup: happy path, expected edges, derived "only <field> empty"; the crash is a note', () => {
     const r = buildCases(flowOf('signup'), forms());
@@ -143,16 +157,16 @@ describe('buildCases on the M4 run', () => {
       ['signup: whitespace only', false],
       ['signup: only Name empty (derived)', true],
       ['signup: only Email empty (derived)', true],
-      ['signup: only Password empty (derived)', true],
+      ['signup: only Password + Confirm password empty (derived)', true],
       ['signup: only Confirm password empty (derived)', true],
     ]);
     expect(r.notes).toEqual(['"very long name" on /signup: judged unexpected (crash)']);
-    const pw = r.cases.find((c) => c.set === 'only Password empty (derived)');
+    const pw = r.cases.find((c) => c.set === 'only Password + Confirm password empty (derived)');
     expect(pw?.values).toEqual({
       Name: 'Jane Doe',
       Email: 'jane.doe@example.com',
       Password: '',
-      'Confirm password': 'SecurePassword123!',
+      'Confirm password': '',
     });
     expect(pw?.form).toBe('/signup');
   });
@@ -163,7 +177,7 @@ describe('buildCases on the M4 run', () => {
     signup.plan!.sets.push({
       name: 'no password',
       kind: 'edge',
-      values: { Password: '' },
+      values: { Password: '', 'Confirm password': '' },
     });
     signup.results.push({
       ...signup.results.find((x) => x.set === 'empty fields')!,
@@ -171,8 +185,12 @@ describe('buildCases on the M4 run', () => {
     });
     const r = buildCases(flowOf('signup', fs), fs);
     if ('skip' in r) throw new Error(r.skip);
-    expect(r.cases.some((c) => c.set === 'only Password empty (derived)')).toBe(false);
-    expect(r.notes).toContain('only Password empty: already covered by "no password"');
+    expect(r.cases.some((c) => c.set === 'only Password + Confirm password empty (derived)')).toBe(
+      false,
+    );
+    expect(r.notes).toContain(
+      'only Password + Confirm password empty: already covered by "no password"',
+    );
   });
 
   it('skips the flow when the realistic set was not judged expected', () => {

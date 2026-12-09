@@ -11,6 +11,7 @@ import type { Logger } from './core/logger.js';
 import type { Issue, PageRecord, RunResult } from './core/types.js';
 import { pathOf } from './core/url.js';
 import { crawl as realCrawl } from './crawler/crawler.js';
+import { generateFlows, type FlowDeps } from './flows/index.js';
 import { buildLlm, Meter, type Llm } from './llm/index.js';
 import { buildReport } from './report/build.js';
 import { pageTree, type TreeNode } from './report/tree.js';
@@ -33,6 +34,8 @@ export interface RunDeps {
   llm: (meter: Meter) => Llm;
   /** The browser session for form probing; a Playwright MCP server by default. */
   mcp: () => AgentMcp & { close(): Promise<void> };
+  /** Runs and writes generated specs; the Playwright CLI by default. */
+  flows: FlowDeps;
 }
 
 /** Share of the time budget the crawl may use when form probing follows it. */
@@ -130,7 +133,12 @@ export async function run(
   };
   signals.on('SIGINT', onSigint);
   try {
-    return await pipeline(cfg, log, { stdout, crawl, cwd, llm, mcp }, interrupt.signal);
+    return await pipeline(
+      cfg,
+      log,
+      { stdout, crawl, cwd, llm, mcp, ...(deps.flows && { flows: deps.flows }) },
+      interrupt.signal,
+    );
   } finally {
     signals.off('SIGINT', onSigint);
   }
@@ -139,7 +147,14 @@ export async function run(
 async function pipeline(
   cfg: ResolvedConfig,
   log: Logger,
-  { stdout, crawl, cwd, llm, mcp }: Pick<RunDeps, 'stdout' | 'crawl' | 'cwd' | 'llm' | 'mcp'>,
+  {
+    stdout,
+    crawl,
+    cwd,
+    llm,
+    mcp,
+    flows,
+  }: Pick<RunDeps, 'stdout' | 'crawl' | 'cwd' | 'llm' | 'mcp'> & Partial<Pick<RunDeps, 'flows'>>,
   signal: AbortSignal,
 ): Promise<number> {
   // 1. init
@@ -270,7 +285,29 @@ async function pipeline(
       probeStop = await probe();
       tForms = performance.now();
     }
-    log.info('test generation is not built yet (M5)');
+  }
+
+  // 4b. generated tests (GEN-1..3), from the forms probing recorded
+  let tTests: number | undefined;
+  const probed = store.forms.some((f) => f.results.length > 0);
+  if (cfg.tests.enabled && probed && !signal.aborted) {
+    await generateFlows(
+      store,
+      {
+        baseURL: cfg.baseURL,
+        cwd,
+        outDir: path.resolve(cwd, cfg.tests.outDir),
+        flows: cfg.tests.flows,
+        date: startedAt.slice(0, 10),
+        ...(cfg.auth.storageState && { storageState: path.resolve(cwd, cfg.auth.storageState) }),
+        dropEnv: [...new Set(['GEMINI_API_KEY', 'OPENAI_API_KEY', cfg.llm.apiKeyEnv])],
+      },
+      log,
+      ...(flows ? [flows] : []),
+    );
+    tTests = performance.now();
+  } else if (cfg.tests.enabled && cfg.forms.enabled) {
+    log.info('tests: no probed forms, so no tests were generated');
   }
 
   // 5. persist
@@ -298,7 +335,8 @@ async function pipeline(
   log.info(
     `stop: ${res.stopReason} · ${secs(t0, t3)}s (crawl ${secs(t0, t1)}s, links ${secs(t1, t2)}s, ` +
       (tForms !== undefined ? `forms ${secs(t2, tForms)}s, ` : '') +
-      `report ${secs(tForms ?? t2, t3)}s) · results: ${displayPath(resultsFile, cwd)}`,
+      (tTests !== undefined ? `tests ${secs(tForms ?? t2, tTests)}s, ` : '') +
+      `report ${secs(tTests ?? tForms ?? t2, t3)}s) · results: ${displayPath(resultsFile, cwd)}`,
   );
   let code: number;
   if (signal.aborted) {

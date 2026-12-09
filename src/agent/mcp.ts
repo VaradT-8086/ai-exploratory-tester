@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -27,6 +27,8 @@ export interface McpOptions {
   log?: { warn(msg: string): void; debug(msg: string): void };
   /** Extra server flags (tests). */
   extraArgs?: string[];
+  /** Chromium args for the MCP browser (the local-only host rule), passed through `--config`. */
+  browserArgs?: string[];
 }
 
 /** One tool result: text parts joined, images kept as base64. */
@@ -126,6 +128,15 @@ export class McpSession {
     return this.starting;
   }
 
+  /** The server has no flag for browser args: they go in a config file in its own work dir. */
+  private async configArgs(): Promise<string[]> {
+    const args = this.opts.browserArgs ?? [];
+    if (args.length === 0 || !this.workDir) return [];
+    const file = path.join(this.workDir, 'mcp-config.json');
+    await writeFile(file, JSON.stringify({ browser: { launchOptions: { args } } }), 'utf8');
+    return ['--config', file];
+  }
+
   private async start(): Promise<void> {
     this.workDir ??= await mkdtemp(path.join(tmpdir(), 'explorer-mcp-'));
     const args = [
@@ -137,6 +148,7 @@ export class McpSession {
       '--output-dir',
       path.join(this.workDir, 'out'),
       ...(this.opts.storageState ? ['--storage-state', this.opts.storageState] : []),
+      ...(await this.configArgs()),
       ...(this.opts.extraArgs ?? []),
     ];
     const transport = new StdioClientTransport({

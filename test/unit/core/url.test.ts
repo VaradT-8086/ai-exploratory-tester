@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   inScope,
   isSameDocumentHashRoute,
+  pagePath,
   normalise,
   pathOf,
   patternOf,
@@ -201,5 +202,17 @@ describe('isSameDocumentHashRoute', () => {
     ['not a url', 'http://h/#/', false],
   ])('%s → %s: %s', (current, target, expected) => {
     expect(isSameDocumentHashRoute(current, target)).toBe(expected);
+  });
+});
+
+describe('pagePath (display only)', () => {
+  it.each([
+    ['http://localhost:3001/#/login', '/#/login'],
+    ['http://localhost:3001/#!/orders/7', '/#!/orders/7'],
+    ['http://localhost:3000/products?page=2', '/products?page=2'],
+    ['http://localhost:3000/about#team', '/about'],
+    ['http://localhost:3000/', '/'],
+  ])('%s → %s', (url, expected) => {
+    expect(pagePath(url)).toBe(expected);
   });
 });

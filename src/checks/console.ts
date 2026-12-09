@@ -16,12 +16,17 @@ export interface DocumentInfo {
   status: number;
 }
 
-/** URLs whose failure another check reports: the document if ≥ 400, and fetch/xhr failures. */
+/**
+ * URLs whose failure another check reports (the document if ≥ 400, fetch/xhr failures) or that
+ * the browser's host rule blocked.
+ */
 function reportedElsewhere(doc: DocumentInfo, events: PageEvents): Set<string> {
   const urls = new Set<string>();
   if (doc.status >= 400) urls.add(doc.url);
   for (const r of events.responses) if (isApiRequest(r.resourceType)) urls.add(r.url);
   for (const f of events.failedRequests) if (isApiRequest(f.resourceType)) urls.add(f.url);
+  // Stopped by the browser's host rule (local-only scope): not the app's failure.
+  for (const u of events.blocked ?? []) urls.add(u);
   return urls;
 }
 
@@ -37,7 +42,7 @@ function clip(s: string, n: number): string {
 /**
  * CHK-3 (console): `console.error` messages become `console-error`. Messages containing any
  * `ignore` string (in the text or the source URL) are dropped, and so are "Failed to load
- * resource" lines for URLs another check already reports. Repeats within a page count once.
+ * resource" lines for URLs another check already reports or the host rule blocked. Repeats within a page count once.
  */
 export function checkConsole(
   doc: DocumentInfo,

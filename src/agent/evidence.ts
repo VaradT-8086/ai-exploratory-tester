@@ -3,6 +3,12 @@ import path from 'node:path';
 import type { FormResult } from '../core/types.js';
 import type { AgentMcp } from './mcp.js';
 import { pageUrlOf, snapshotYaml, trimSnapshot } from './snapshot.js';
+import {
+  BLOCKED_ERROR,
+  BLOCKED_LABEL,
+  isBlockedRequest,
+  isLocalOnlyScope,
+} from '../core/netguard.js';
 
 /** What the page had done just before a submit; evidence keeps only what came after. */
 export interface Mark {
@@ -22,6 +28,15 @@ export interface RequestEntry {
   /** HTTP status, or undefined when the request failed without one. */
   status?: number;
   line: string;
+}
+
+/**
+ * A request the browser's host rule stopped: the scope is local-only, the host isn't allowed and
+ * there is no HTTP status (MCP's list doesn't always carry the network error text).
+ */
+export function isBlockedEntry(r: RequestEntry, allowedDomains: readonly string[]): boolean {
+  if (r.status !== undefined || !isLocalOnlyScope(allowedDomains)) return false;
+  return isBlockedRequest(r.url, BLOCKED_ERROR, allowedDomains);
 }
 
 export const SNAPSHOT_EXCERPT_CHARS = 2000;
@@ -116,6 +131,8 @@ export function excerptOf(yaml: string, anchors: readonly string[]): string {
 
 export interface CollectOptions {
   anchors: readonly string[];
+  /** The scope's allowed domains: requests the local-only host rule stopped are labelled. */
+  allowedDomains?: readonly string[];
   sleep?: (ms: number) => Promise<void>;
   waitMs?: number;
 }
@@ -147,14 +164,15 @@ export function collectEvidence(
     const errors = (await consoleErrors(mcp)).slice(since.consoleErrors);
     const snap = await mcp.call('browser_snapshot', {});
     const yaml = snapshotYaml(snap.text);
+    const blocked = (r: RequestEntry) => isBlockedEntry(r, opts.allowedDomains ?? []);
     const submit = fresh.find((r) => r.method !== 'GET') ?? fresh[0];
     const url = pageUrlOf(snap.text);
     return {
       ...(submit?.status !== undefined && { status: submit.status }),
       ...(url !== undefined && { url }),
-      requests: fresh.map((r) => r.line),
+      requests: fresh.map((r) => (blocked(r) ? `${r.line} (${BLOCKED_LABEL})` : r.line)),
       failedRequests: fresh
-        .filter((r) => r.status === undefined || r.status >= 400)
+        .filter((r) => !blocked(r) && (r.status === undefined || r.status >= 400))
         .map((r) => r.line),
       consoleErrors: errors,
       ...(yaml && { snapshotExcerpt: excerptOf(yaml, opts.anchors) }),

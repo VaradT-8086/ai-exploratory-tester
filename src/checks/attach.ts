@@ -45,11 +45,14 @@ export interface PageEvents {
   failedRequests: FailedRequestEvent[];
   consoleMessages: ConsoleEvent[];
   pageErrors: PageErrorEvent[];
+  /** URLs the browser's host rule stopped (local-only scopes): not failures of the app. Optional,
+   *  so event buffers recorded before it existed (test fixtures) stay valid. */
+  blocked?: string[];
 }
 
 /** An empty event buffer. */
 export function emptyEvents(): PageEvents {
-  return { responses: [], failedRequests: [], consoleMessages: [], pageErrors: [] };
+  return { responses: [], failedRequests: [], consoleMessages: [], pageErrors: [], blocked: [] };
 }
 
 /** `currentAction(page)` at the moment of an event, as an optional field. */
@@ -63,7 +66,10 @@ function actionAt(page: Page): { action?: string } {
  * before `goto`, so errors during the load itself are caught. The returned buffer fills as the
  * visit goes on (including the crawler's interactions); each event carries the action in progress.
  */
-export function attach(page: Page): PageEvents {
+export function attach(
+  page: Page,
+  isBlocked: (url: string, errorText: string) => boolean = () => false,
+): PageEvents {
   const events = emptyEvents();
 
   page.on('response', (res: Response) => {
@@ -80,11 +86,16 @@ export function attach(page: Page): PageEvents {
   });
 
   page.on('requestfailed', (req: Request) => {
+    const errorText = req.failure()?.errorText ?? 'unknown error';
+    if (isBlocked(req.url(), errorText)) {
+      (events.blocked ??= []).push(req.url());
+      return;
+    }
     events.failedRequests.push({
       url: req.url(),
       method: req.method(),
       resourceType: req.resourceType(),
-      errorText: req.failure()?.errorText ?? 'unknown error',
+      errorText,
       ...actionAt(page),
     });
   });

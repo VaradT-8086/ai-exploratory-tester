@@ -175,4 +175,17 @@ export interface RunResult {
   flows: Flow[];
   llm: LlmUsage;
   stopReason: 'done' | 'max-pages' | 'max-time' | 'max-llm-calls' | 'interrupted';
+  /** Requests the browser was not allowed to make (local-only scopes); never issues. */
+  blocked?: BlockedRequest[];
+}
+
+/** A request to a host outside a local-only scope, stopped by the browser's host rule. */
+export interface BlockedRequest {
+  /** The page being visited when it happened. */
+  pageId: string;
+  /** The blocked URL (a redirect target, a sub-resource, a fetch). */
+  url: string;
+  resourceType: string;
+  /** Always "blocked by scope". */
+  reason: string;
 }

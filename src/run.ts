@@ -8,8 +8,9 @@ import { summariseConfig, type ResolvedConfig } from './config/load.js';
 import type { FAIL_ON } from './config/schema.js';
 import { Budget } from './core/budget.js';
 import type { Logger } from './core/logger.js';
+import { BLOCKED_LABEL, hostBlockArgs } from './core/netguard.js';
 import type { Issue, PageRecord, RunResult } from './core/types.js';
-import { pathOf } from './core/url.js';
+import { pagePath, pathOf } from './core/url.js';
 import { crawl as realCrawl } from './crawler/crawler.js';
 import { generateFlows, type FlowDeps } from './flows/index.js';
 import { buildLlm, Meter, type Llm } from './llm/index.js';
@@ -66,7 +67,7 @@ export function renderSiteMap(pages: readonly PageRecord[]): string {
     const p = n.page;
     const how =
       p.reachedBy.kind === 'start' ? 'start' : `${p.reachedBy.kind} "${p.reachedBy.label}"`;
-    lines.push(`${'  '.repeat(indent)}${pathOf(p.url)}  ${p.status}  ${how}`);
+    lines.push(`${'  '.repeat(indent)}${pagePath(p.url)}  ${p.status}  ${how}`);
     for (const c of n.children) walk(c, indent + 1);
   };
   for (const r of pageTree(pages)) walk(r, 0);
@@ -113,6 +114,7 @@ export async function run(
     (() =>
       new McpSession({
         ...(cfg.auth.storageState && { storageState: path.resolve(cwd, cfg.auth.storageState) }),
+        browserArgs: hostBlockArgs(cfg.scope.allowedDomains),
         log,
       }));
 
@@ -323,6 +325,11 @@ async function pipeline(
         : result.stopReason,
     llm: meter.usage(),
   });
+  if (result.blocked.length > 0) {
+    res.blocked = result.blocked;
+    const origins = [...new Set(result.blocked.map((b) => new URL(b.url).origin))].sort();
+    log.info(`${BLOCKED_LABEL}: ${result.blocked.length} requests to ${origins.join(', ')}`);
+  }
   const resultsFile = await writeResults(res, cfg.report.outDir);
 
   // 6. report, from the file just written (the same path as `explorer report`)

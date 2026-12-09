@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Issue, IssueType, PageRecord, RunResult, Severity } from '../core/types.js';
-import { pathOf } from '../core/url.js';
+import { pagePath } from '../core/url.js';
 import { CSS } from './style.js';
 import { pageTree, type TreeNode } from './tree.js';
 
@@ -79,7 +79,7 @@ const hash = (s: string): string => `'sha256-${createHash('sha256').update(s).di
 
 function safePath(url: string): string {
   try {
-    return pathOf(url);
+    return pagePath(url);
   } catch {
     return url;
   }

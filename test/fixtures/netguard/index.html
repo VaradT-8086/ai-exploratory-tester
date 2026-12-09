@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Off-site requests</title>
+  </head>
+  <body>
+    <main>
+      <h1>Off-site requests</h1>
+      <!-- In scope, but the server redirects it to another host (Juice Shop's /redirect). -->
+      <a href="/go-away">Our GitHub page</a>
+      <p id="out">waiting</p>
+    </main>
+    <script>
+      // "Another host" that still resolves to this machine: Chromium maps *.localhost to loopback.
+      const other = `http://other.localhost:${location.port}`;
+      const img = new Image();
+      img.alt = 'pixel';
+      img.src = `${other}/pixel.png`;
+      document.querySelector('main').append(img);
+      fetch(`${other}/api/track`)
+        .then(() => (document.getElementById('out').textContent = 'reached'))
+        .catch(() => (document.getElementById('out').textContent = 'not reached'));
+    </script>
+  </body>
+</html>

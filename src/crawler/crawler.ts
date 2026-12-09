@@ -2,7 +2,8 @@ import { chromium, type Browser, type BrowserContext, type Page } from 'playwrig
 import type { Budget } from '../core/budget.js';
 import { shortHash } from '../core/hash.js';
 import type { Logger } from '../core/logger.js';
-import type { PageRecord, RunResult } from '../core/types.js';
+import { BLOCKED_ERROR, BLOCKED_LABEL, hostBlockArgs, isBlockedRequest } from '../core/netguard.js';
+import type { BlockedRequest, PageRecord, RunResult } from '../core/types.js';
 import {
   inScope,
   isLocalTarget,
@@ -57,11 +58,13 @@ export interface CrawlResult {
   /** In-scope URLs found but not queued because of a limit. */
   skipped: readonly Skipped[];
   failures: PageFailure[];
+  /** Requests the browser's host rule stopped (local-only scopes), in the order they failed. */
+  blocked: BlockedRequest[];
 }
 
 export interface CrawlOptions {
-  /** Browser factory; injectable for tests. Defaults to headless Chromium. */
-  launch?: () => Promise<Browser>;
+  /** Browser factory, given the Chromium args to use; injectable for tests. Defaults to headless Chromium. */
+  launch?: (args: string[]) => Promise<Browser>;
   /** Aborted on Ctrl-C: the current page finishes, then the crawl stops as `interrupted`. */
   signal?: AbortSignal;
 }
@@ -104,8 +107,14 @@ export async function crawl(
 
   // handleSIGINT off: Playwright would otherwise kill the browser (and maybe exit) on Ctrl-C before
   // the orchestrator can finish the current page and write partial results.
-  const launch = opts.launch ?? (() => chromium.launch({ headless: true, handleSIGINT: false }));
-  const browser = await launch();
+  const launch =
+    opts.launch ??
+    ((args: string[]) => chromium.launch({ headless: true, handleSIGINT: false, args }));
+  const args = hostBlockArgs(cfg.scope.allowedDomains);
+  if (args.length)
+    log.debug('network: off-scope hosts are blocked in the browser (local-only scope)');
+  const browser = await launch(args);
+  const blocked: BlockedRequest[] = [];
   let stopReason: RunResult['stopReason'] = 'done';
   try {
     for (let item = queue.next(); item; item = queue.next()) {
@@ -123,7 +132,7 @@ export async function crawl(
         log.debug(`skip (robots.txt): ${pathOf(item.url)}`);
         continue;
       }
-      const record = await visit(browser, item, cfg, hooks, queue, log, failures);
+      const record = await visit(browser, item, cfg, hooks, queue, log, failures, blocked);
       pages.push(record);
       budget.tickPage();
       const n = record.issueIds.length;
@@ -140,7 +149,7 @@ export async function crawl(
   if (stopReason === 'done' && queue.skipped().some((s) => s.reason === 'max-pages')) {
     stopReason = 'max-pages';
   }
-  return { pages, stopReason, skipped: queue.skipped(), failures };
+  return { pages, stopReason, skipped: queue.skipped(), failures, blocked };
 }
 
 async function visit(
@@ -151,6 +160,7 @@ async function visit(
   queue: CrawlQueue,
   log: Logger,
   failures: PageFailure[],
+  blocked: BlockedRequest[],
 ): Promise<PageRecord> {
   const url = normalise(item.url);
   const record: PageRecord = {
@@ -174,6 +184,20 @@ async function visit(
   try {
     const page = await context.newPage();
     const guards = guard(context, page, log);
+    const blockedHere: BlockedRequest[] = [];
+    page.on('requestfailed', (req) => {
+      if (!isBlockedRequest(req.url(), req.failure()?.errorText, cfg.scope.allowedDomains)) return;
+      const b = {
+        pageId: record.id,
+        url: req.url(),
+        resourceType: req.resourceType(),
+        reason: BLOCKED_LABEL,
+      };
+      if (blockedHere.some((x) => x.url === b.url)) return;
+      blockedHere.push(b);
+      blocked.push(b);
+      log.debug(`${BLOCKED_LABEL}: ${b.resourceType} ${b.url}`);
+    });
     try {
       await hooks.beforePage?.(page, context, item);
 
@@ -197,8 +221,14 @@ async function visit(
       await hooks.onPage?.(page, record);
     } catch (err) {
       const message = (err as Error).message.split('\n')[0] ?? String(err);
-      log.warn(`page failed: ${pathOf(url)}: ${message}`);
-      failures.push({ pageId: record.id, url, message });
+      const doc = blockedHere.find((b) => b.resourceType === 'document');
+      if (doc && message.includes(BLOCKED_ERROR)) {
+        // A redirect off a local-only scope: the guard did its job; not a bug in the app.
+        log.warn(`${BLOCKED_LABEL}: ${pathOf(url)} led to ${new URL(doc.url).origin}`);
+      } else {
+        log.warn(`page failed: ${pathOf(url)}: ${message}`);
+        failures.push({ pageId: record.id, url, message });
+      }
     } finally {
       guards.dispose();
     }

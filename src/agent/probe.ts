@@ -127,7 +127,10 @@ export async function probeForms(
       } else {
         await judge(
           realistic,
-          await collectEvidence(mcp, act.submitMark, { anchors: anchorsOf(form) }),
+          await collectEvidence(mcp, act.submitMark, {
+            anchors: anchorsOf(form),
+            allowedDomains: cfg.scope.allowedDomains,
+          }),
         );
         for (const set of edges) {
           if (signal?.aborted || budget.exhausted() === 'max-time') break;
@@ -143,7 +146,13 @@ export async function probeForms(
             });
             continue;
           }
-          await judge(set, await collectEvidence(mcp, r.submitMark, { anchors: anchorsOf(form) }));
+          await judge(
+            set,
+            await collectEvidence(mcp, r.submitMark, {
+              anchors: anchorsOf(form),
+              allowedDomains: cfg.scope.allowedDomains,
+            }),
+          );
         }
       }
       summary.probed += 1;

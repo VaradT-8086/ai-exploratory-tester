@@ -5,6 +5,7 @@ import {
   markBefore,
   pageMessages,
   parseConsole,
+  isBlockedEntry,
   parseRequests,
 } from '../../../src/agent/evidence.js';
 import { snapshotYaml } from '../../../src/agent/snapshot.js';
@@ -164,5 +165,23 @@ describe('screenshotTo', () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('isBlockedEntry', () => {
+  const entry = (url: string, status?: number) => ({
+    n: 1,
+    method: 'GET',
+    url,
+    ...(status !== undefined && { status }),
+    line: `[GET] ${url}`,
+  });
+  it('is a status-less request to a host outside a local-only scope', () => {
+    expect(isBlockedEntry(entry('https://github.com/x'), ['localhost'])).toBe(true);
+  });
+  it('is not a request with a status, to an allowed host, or in a non-local scope', () => {
+    expect(isBlockedEntry(entry('https://github.com/x', 200), ['localhost'])).toBe(false);
+    expect(isBlockedEntry(entry('http://localhost:3000/api'), ['localhost'])).toBe(false);
+    expect(isBlockedEntry(entry('https://github.com/x'), ['localhost', 'github.com'])).toBe(false);
   });
 });

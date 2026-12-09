@@ -1,5 +1,6 @@
 import type { BrowserContext, Page } from 'playwright';
 import type { Logger } from '../core/logger.js';
+import { isBlockedRequest } from '../core/netguard.js';
 import type { Finding, PageRecord } from '../core/types.js';
 import { pathOf, type ScopeRules } from '../core/url.js';
 import { fromAxe, runAxe } from './a11y.js';
@@ -99,7 +100,7 @@ export function createPageChecks(cfg: ChecksConfig, log: Logger): PageChecks {
   return {
     async before(page, context) {
       const state: PageState = {
-        events: attach(page),
+        events: attach(page, (url, err) => isBlockedRequest(url, err, cfg.scope.allowedDomains)),
         context,
         facts: { axe: [] },
         failures: [],

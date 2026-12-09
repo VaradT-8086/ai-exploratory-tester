@@ -63,6 +63,19 @@ describe('renderSiteMap', () => {
     );
   });
 
+  it('shows hash-route pages with their #/ route, not as plain /', () => {
+    const spa = [
+      page('h', '/#/login', 0, { reachedBy: { kind: 'start', label: 'start' } }),
+      page('i', '/#/register', 1, { parentId: 'h', reachedBy: { kind: 'link', label: 'Join' } }),
+      page('j', '/#top', 1, { parentId: 'h', reachedBy: { kind: 'link', label: 'Top' } }),
+    ];
+    expect(renderSiteMap(spa)).toBe(
+      ['/#/login  200  start', '  /#/register  200  link "Join"', '  /  200  link "Top"', ''].join(
+        '\n',
+      ),
+    );
+  });
+
   it('treats a page with an unknown parent as a root', () => {
     expect(renderSiteMap([page('x', '/x', 2, { parentId: 'gone' })])).toBe('/x  200  link "x"\n');
   });
@@ -86,7 +99,13 @@ describe('run', () => {
 
   it('crawls with budgets and hooks, writes results.json and index.html, then summarises', async () => {
     const { cwd, cfg, lines, log } = await setup();
-    const crawl = stubCrawl({ pages: PAGES, stopReason: 'done', skipped: [], failures: [] });
+    const crawl = stubCrawl({
+      pages: PAGES,
+      stopReason: 'done',
+      skipped: [],
+      blocked: [],
+      failures: [],
+    });
     let out = '';
     const code = await run(cfg, log, { stdout: (s) => void (out += s), crawl, cwd });
     expect(code).toBe(0);
@@ -117,7 +136,13 @@ describe('run', () => {
 
   it('attaches no form hook with --no-forms', async () => {
     const { cwd, cfg, log } = await setup({ forms: false });
-    const crawl = stubCrawl({ pages: PAGES, stopReason: 'done', skipped: [], failures: [] });
+    const crawl = stubCrawl({
+      pages: PAGES,
+      stopReason: 'done',
+      skipped: [],
+      blocked: [],
+      failures: [],
+    });
     await run(cfg, log, { stdout: () => undefined, crawl, cwd });
     expect(Object.keys(crawl.mock.calls[0]?.[1] ?? {})).not.toContain('onForm');
   });
@@ -129,6 +154,7 @@ describe('run', () => {
       stopReason: 'max-pages',
       // Nothing listens on port 9, so this link is broken (connection refused).
       skipped: [{ url: 'http://127.0.0.1:9/products/7', reason: 'pattern-cap', parentId: 'a' }],
+      blocked: [],
       failures: [
         { pageId: 'c', url: `${O}/products?page=2`, message: 'Timeout 30000ms exceeded.' },
       ],
@@ -157,14 +183,26 @@ describe('run', () => {
     const assets = path.join(cwd, 'report', 'assets');
     await mkdir(assets, { recursive: true });
     for (const f of ['old.png', 'old.zip', 'keep.txt']) await writeFile(path.join(assets, f), 'x');
-    const crawl = stubCrawl({ pages: [], stopReason: 'done', skipped: [], failures: [] });
+    const crawl = stubCrawl({
+      pages: [],
+      stopReason: 'done',
+      skipped: [],
+      blocked: [],
+      failures: [],
+    });
     await run(cfg, log, { stdout: () => undefined, crawl, cwd });
     expect(await readdir(assets)).toEqual(['keep.txt']);
   });
 
   it('refuses an outDir that is the repo root, before crawling', async () => {
     const { cwd, cfg, log } = await setup({ out: '.' });
-    const crawl = stubCrawl({ pages: [], stopReason: 'done', skipped: [], failures: [] });
+    const crawl = stubCrawl({
+      pages: [],
+      stopReason: 'done',
+      skipped: [],
+      blocked: [],
+      failures: [],
+    });
     await expect(run(cfg, log, { stdout: () => undefined, crawl, cwd })).rejects.toThrow(
       ConfigError,
     );
@@ -210,6 +248,7 @@ describe('run: failOn and Ctrl-C', () => {
     pages: PAGES,
     stopReason: 'done',
     skipped: [],
+    blocked: [],
     failures: [{ pageId: 'c', url: `${O}/products?page=2`, message: 'boom' }],
   };
 
@@ -234,6 +273,7 @@ describe('run: failOn and Ctrl-C', () => {
         stopReason: 'done',
         // Would be a broken link if it were checked.
         skipped: [{ url: 'http://127.0.0.1:9/x', reason: 'pattern-cap', parentId: 'a' }],
+        blocked: [],
         failures: [],
       });
     });
@@ -269,7 +309,13 @@ describe('run: failOn and Ctrl-C', () => {
     const crawl = vi.fn<RunDeps['crawl']>(() => {
       signals.emit('SIGINT');
       signals.emit('SIGINT');
-      return Promise.resolve({ pages: [], stopReason: 'done', skipped: [], failures: [] });
+      return Promise.resolve({
+        pages: [],
+        stopReason: 'done',
+        skipped: [],
+        blocked: [],
+        failures: [],
+      });
     });
     await run(cfg, log, { stdout: () => undefined, crawl, cwd, signals, exit });
     expect(exit).toHaveBeenCalledExactlyOnceWith(INTERRUPTED_EXIT);

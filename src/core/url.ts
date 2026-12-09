@@ -73,6 +73,16 @@ export function pathOf(url: string): string {
   return `${u.pathname}${u.search}`;
 }
 
+/**
+ * How a page is shown to people (site map, report): path + query, plus the fragment when it is a
+ * client-side route (`/#/login`), so hash-routed pages don't all read `/`. Display only: scope
+ * rules keep matching `pathOf`.
+ */
+export function pagePath(url: string): string {
+  const u = new URL(url, PLACEHOLDER_ORIGIN);
+  return `${u.pathname}${u.search}${isHashRoute(u.hash) ? u.hash : ''}`;
+}
+
 /** True if the URL is http(s), on an allowed host, matches an include regex and no exclude regex. */
 export function inScope(url: string, scope: ScopeRules): boolean {
   let u: URL;

@@ -9,6 +9,8 @@ export interface Site {
   url: string;
   /** POST paths received, in order (lets tests prove a destructive button was never clicked). */
   posts: string[];
+  /** Every request as `<host without port> <path>`, in order (proves which hosts were reached). */
+  requests: string[];
   stop(): Promise<void>;
 }
 
@@ -16,14 +18,23 @@ export interface Site {
  * Serve a folder of fixture pages on localhost (free port). `/` → `index.html`, `/a/b` →
  * `a/b.html`, `/robots.txt` → `robots.txt`. Any POST is recorded and answered with `{}`.
  * `statuses` maps a path to a fixed status code (JSON body), e.g. `{ '/api/boom': 500 }`.
+ * `redirects` maps a path to a 302 `Location`; `{port}` in it becomes the server's port.
  */
 export async function startSite(
   dir = CRAWLER_FIXTURES,
   statuses: Record<string, number> = {},
+  redirects: Record<string, string> = {},
 ): Promise<Site> {
   const posts: string[] = [];
+  const requests: string[] = [];
   const server: Server = createServer((req, res) => {
     const { pathname } = new URL(req.url ?? '/', 'http://x');
+    requests.push(`${(req.headers.host ?? '').replace(/:\d+$/, '')} ${pathname}`);
+    const to = redirects[pathname];
+    if (to !== undefined) {
+      res.writeHead(302, { location: to.replace('{port}', String(port)) }).end();
+      return;
+    }
     const fixed = statuses[pathname];
     if (fixed !== undefined) {
       res.writeHead(fixed, { 'content-type': 'application/json' }).end('{"error":"fixed"}');
@@ -52,11 +63,13 @@ export async function startSite(
       })
       .catch(() => res.writeHead(404, { 'content-type': 'text/html' }).end('<h1>Not found</h1>'));
   });
+  let port = 0;
   await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve));
-  const { port } = server.address() as AddressInfo;
+  port = (server.address() as AddressInfo).port;
   return {
     url: `http://localhost:${port}`,
     posts,
+    requests,
     stop: () =>
       new Promise<void>((resolve) => {
         server.closeAllConnections();

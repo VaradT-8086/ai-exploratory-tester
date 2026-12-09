@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Hash links</title>
+  </head>
+  <body>
+    <main>
+      <h1>Hash links</h1>
+      <!-- A hash route of a hash-routed SPA (Juice Shop style) and an in-page anchor. -->
+      <a href="#/faq">FAQ</a>
+      <a href="#top">Back to top</a>
+      <p id="view"></p>
+    </main>
+    <script>
+      const show = () => (document.getElementById('view').textContent = location.hash || 'home');
+      addEventListener('hashchange', show);
+      show();
+    </script>
+  </body>
+</html>

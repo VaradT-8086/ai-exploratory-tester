@@ -27,6 +27,10 @@ describe('normalise', () => {
       'http://localhost:3000/Products',
     ],
     ['drops the fragment', '/about#team', BASE, 'http://localhost:3000/about'],
+    ['keeps a hash route', '/#/login', BASE, 'http://localhost:3000/#/login'],
+    ['keeps a hashbang route', '/#!/register', BASE, 'http://localhost:3000/#!/register'],
+    ['drops an empty fragment', '/about#', BASE, 'http://localhost:3000/about'],
+    ['drops a fragment that only looks like a path', '/a#x/y', BASE, 'http://localhost:3000/a'],
     [
       'drops utm_* params',
       '/s?utm_source=x&q=shoes&utm_medium=y',

@@ -21,6 +21,11 @@ function stripTrailingSlash(pathname: string): string {
   return stripped === '' ? '/' : stripped;
 }
 
+/** True for a fragment that is a client-side route (`#/x`, `#!/x`), not an in-page anchor. */
+export function isHashRoute(hash: string): boolean {
+  return /^#!?\//.test(hash);
+}
+
 /**
  * Canonical form of a URL, used as the crawl dedupe key. Throws `TypeError` for unparseable
  * input. Non-web URLs (mailto:, tel:, ...) are returned parsed but otherwise untouched.
@@ -30,7 +35,9 @@ export function normalise(url: string, base?: string): string {
   if (!WEB_PROTOCOLS.has(u.protocol)) return u.href;
 
   // WHATWG URL already lowercases the host, punycodes IDNs and drops default ports.
-  u.hash = '';
+  // A hash route (`#/login`, `#!/login`) is a page of a hash-routed SPA, so it stays; any other
+  // fragment (`#main`, `#reviews`) is the same page and is dropped.
+  if (!isHashRoute(u.hash)) u.hash = '';
   const params = new URLSearchParams(
     [...u.searchParams].filter(([key]) => !TRACKING_PARAM.test(key)),
   );

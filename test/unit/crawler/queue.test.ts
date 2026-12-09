@@ -28,7 +28,9 @@ describe('dedupeKey', () => {
     expect(dedupeKey(`${O}/a/?utm_source=x#top`)).toBe(`${O}/a`);
   });
   it('appends the state key when given', () => {
-    expect(dedupeKey(`${O}/#/login`, 'abc')).toBe(`${O}/|abc`);
+    // A hash route is part of the normalised URL (Task 3.14); the state key still comes after it.
+    expect(dedupeKey(`${O}/#/login`, 'abc')).toBe(`${O}/#/login|abc`);
+    expect(dedupeKey(`${O}/#top`, 'abc')).toBe(`${O}/|abc`);
   });
   it('treats an empty state key as none', () => {
     expect(dedupeKey(`${O}/a`, '')).toBe(`${O}/a`);
@@ -86,7 +88,7 @@ describe('CrawlQueue', () => {
 
   it('markSeen blocks later pushes without enqueueing', () => {
     const q = new CrawlQueue(LIMITS);
-    q.markSeen(`${O}/|abc`);
+    q.markSeen(`${O}/#/x|abc`);
     expect(q.size).toBe(0);
     expect(q.push(item('/#/x', 1, { stateKey: 'abc' }))).toBe(false);
   });

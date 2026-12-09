@@ -149,7 +149,7 @@ async function explore(
   return { page, found: batches.flat(), lines };
 }
 
-const rel = (f: Found) => {
+const rel = (f: Pick<Found, 'url'>) => {
   const u = new URL(f.url);
   return `${u.pathname}${u.hash}`;
 };
@@ -171,9 +171,11 @@ describe('exploreInteractions (fixture pages)', () => {
     expect(byUrl['/spa-details']).toMatchObject({ kind: 'spa', label: 'Open details' });
     expect(byUrl['/spa-details']?.stateKey).toBeUndefined();
     expect(byUrl['/spa#/login']).toMatchObject({ kind: 'tab', label: 'Login view' });
-    // Hash routes share a normalised URL, so their state keys must differ.
-    expect(byUrl['/spa#/login']?.stateKey).toMatch(/^[0-9a-f]{12}$/);
-    expect(byUrl['/spa#/login']?.stateKey).not.toBe(byUrl['/spa#/register']?.stateKey);
+    expect(byUrl['/spa#/register']).toMatchObject({ kind: 'tab' });
+    // Since Task 3.14 a hash route is part of the normalised URL, so the URL alone tells the
+    // states apart and no state key is needed.
+    expect(byUrl['/spa#/login']?.stateKey).toBeUndefined();
+    expect(byUrl['/spa#/register']?.stateKey).toBeUndefined();
     expect(new URL(page.url()).pathname).toBe('/spa');
     await page.context().close();
   });
@@ -355,6 +357,17 @@ describe('crawl (fixture site)', () => {
     const { result } = await run({ depth: 1 });
     expect(Math.max(...result.pages.map((p) => p.depth))).toBe(1);
     expect(result.skipped.length).toBe(0); // depth-1 pages are not explored at all
+  });
+
+  it('queues an href="#/…" hash route as its own page; an in-page #anchor is not', async () => {
+    const cwd = await mkdtemp(path.join(tmpdir(), 'explorer-crawl-'));
+    const cfg = await loadConfig({ url: `${site.url}/hash-links`, cwd, flags: { depth: 1 } });
+    const budget = new Budget({ maxPages: 50, maxRunMs: 600_000, maxLlmCalls: 0 });
+    const result = await crawl(cfg, {}, budget, createLogger({ write: () => undefined }));
+    expect(result.pages.map((p) => [rel({ url: p.url }), p.reachedBy.kind])).toEqual([
+      ['/hash-links', 'start'],
+      ['/hash-links#/faq', 'link'],
+    ]);
   });
 
   it('records a failing page and carries on', async () => {

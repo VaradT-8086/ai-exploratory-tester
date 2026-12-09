@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M5
-Current task: 3.11
+Current task: 3.12
 Last updated: 2026-12-09
 
 ## Task status
@@ -43,7 +43,7 @@ Last updated: 2026-12-09
 - [x] 3.9 Orchestrator wiring
 - [x] 3.10 Provider gate
 - [x] CHECKPOINT M4 (approved 2026-12-09)
-- [ ] 3.11 Flow labelling
+- [x] 3.11 Flow labelling
 - [ ] 3.12 Codegen
 - [ ] 3.13 Verify + write
 - [ ] 3.14 Regression proof (+ Juice Shop)
@@ -362,6 +362,7 @@ Issues in results.json: 10
 - 2026-12-09 — CHECKPOINT M4 — **Post-run answer-key change (human decision, stricter):** B14's entry now also needs `messageIncludes: "→ accepted-invalid"` (it was type + `urlPattern: "/products/"` only, so any form-unexpected issue on a product page counted as B14, including the add-to-cart "realistic → wrong-result" misjudgement). No new LLM calls; the existing results were re-scored. **Before** (`report/results.json`): form bugs 3/4, false positives 1 (search). **After:** form bugs 3/4 (B14 still found by its three accepted-invalid issues: empty, zero and negative quantity), **false positives 2** (add-to-cart "realistic → wrong-result" and search "whitespace only"). The OpenAI-adapter run re-scores the same: 3/4, 2.
 - 2026-12-09 — CHECKPOINT M4 — **`smartJudgeModel` = `gemini-3.6-flash`** (config default, `explorer.config.ts`, `explorer.openai-compat.config.ts`, tests). Reason: `gemini-3.8-flash` timed out (503/504) on all 5 free-tier attempts (4 at 3.1, 1 at the checkpoint). One test call to 3.6-flash succeeded (above). Prices are unchanged ($0.75/$3.75, rising on 1 Jan 2027). For the README: `--smart` is checked with one call only and can't complete a full run on the free tier (20 RPD).
 - 2026-12-09 — M5 planning (human decisions) — Tests are generated from a probing run on the **clean** app (`BUGS=none`): each spec has the happy path plus one test per edge set judged expected there, asserting the outcome observed on the clean app, so a test fails when its bug changes that outcome. Codegen also derives "only <field> empty" tests (one per required field), named `<flow>: only <field> empty (derived) → …` and marked derived in the report: **B11 is caught by a derived regression test, not found by probing; the M4 score stays 3/4.** Text assertions are scoped to the element they came from (`getByRole('status'|'alert')` + `toContainText`), never page-wide `getByText`. Verification prunes failing tests per test and never silently: every dropped test is listed with its error in results, report and PROGRESS. The regression proof requires the *related* test to fail (B11 → empty password, B12 → long name, B14 → zero/negative quantity) and has control rows (clean twice in a row, one unrelated bug B01 → pass). The hash-route fragment change gets a test proving bug-zoo URLs/ids are unchanged. The Juice Shop image tag and size are confirmed with the human before pulling. `generated-tests/pending/` stays gitignored; promotion is for M6. Planned deviations: several `test()`s per spec; checkout chain without `parentId` ancestry; recorded `getByRole` locators reused; unique emails in every signup test; `#/` hash routes kept by `normalise`; Juice Shop overlays via storage-state cookies; per-app `tests.outDir`; additive `Flow.tests`/`Flow.code`; no merge at CHECKPOINT M5 until approved.
+- 2026-12-09 — Task 3.11 — Flow labelling (`src/flows/label.ts`, pure). Score per kind: URL keyword +2 (path, query and hash route: `sign-?up|register`, `log-?in|sign-?in`, `search`, `cart|basket`, `checkout`), field set +3 (email + 2 passwords or a confirm/repeat field → signup; email + exactly 1 password → login; qty/quantity field or a recorded "add to cart/basket/bag" click → add-to-cart; address + card/payment → checkout; one searchbox/search/query field → search), `plan.flow` +2. Highest score ≥ 3 wins; exact ties go by signup > checkout > login > add-to-cart > search. Each kind keeps its best form (score, then earliest visited page), so a form belongs to at most one flow; only kinds in `tests.flows` are labelled. **Checkout chain (deviation):** when an add-to-cart form is labelled too, the checkout flow is `[add-to-cart, checkout]` and the add-to-cart form gets no flow of its own; on bug-zoo `/products/1` and `/checkout` are siblings under `/` (via `/cart`), so `parentId` ancestry is only a preference when several add-to-cart forms qualify. New ESLint boundary: `src/flows` may import core, agent and config types. **Verify:** 21 unit tests (`test/unit/flows/label.test.ts`); on the M4 run's real forms (`report/results.json`): signup 7, checkout 7, login 7, `/products/1` add-to-cart 5, search 7, contact none → flows signup `[/signup]`, checkout `[/products/1, /checkout]`, login `[/login]`, search `[/search]`. Gate: lint, typecheck, build, `npm test` → 704 tests in 48 files.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

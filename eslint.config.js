@@ -45,6 +45,12 @@ function moduleBoundaries() {
       [...others('agent').filter((g) => g !== '../llm/*'), '../run.js', '../cli.js'],
       true,
     ),
+    // flows may also use agent's pure helpers (the replay template and value substitution).
+    rule(
+      ['src/flows/**/*.ts'],
+      [...others('flows').filter((g) => g !== '../agent/*'), '../run.js', '../cli.js'],
+      true,
+    ),
   ];
 }
 

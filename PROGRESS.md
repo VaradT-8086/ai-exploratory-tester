@@ -391,6 +391,31 @@ Issues in results.json: 10
   - **Gap found for 3.14:** because the add-to-cart realistic set was misjudged, codegen dropped the whole add-to-cart form from the checkout chain, including its expected edge sets (zero, negative, very large and empty quantity, all 400 "Please fix the highlighted fields." on the clean app). So checkout.spec.ts has no quantity test and can't catch B14. Proposal pending with the human.
 - 2026-12-09 — Task 3.13 — **Post-run codegen change (human OK, generic, no LLM, prompts and answer key untouched):** if a form's realistic set can't be a test step (not judged expected, or nothing to assert), only that form's happy path or chain step is dropped. Its edge and derived tests that were judged expected are still generated, standalone. A flow without a happy path is verified if at least one test passes. A flow is skipped only when no set at all can become a test, and the skip lists every reason. `GenCase.happy` marks the happy path; verification still requires it to pass when there is one. Reason: on the clean run the judge again called the add-to-cart realistic set wrong-result (the known "$98.00" false positive), and the old rule dropped the whole add-to-cart form from the checkout chain, including its correct rejections of 0 / -5 / 999999999 / empty quantity. **Regenerated from the warm cache: 0 LLM calls, 66 cache hits**, 101.7 s. **Tests per flow, before → after:** signup 11 → 11, **checkout 10 → 14** (+ `add to cart: zero quantity`, `negative quantity`, `very large quantity`, `empty quantity`, each asserting the "Please fix the highlighted fields." status), login 8 → 8, search 4 → 4. All 37 pass verification on `BUGS=none`, 0 dropped. Remaining notes: checkout "chain step skipped: /products/1: the realistic set was judged unexpected", add-to-cart "non-numeric input" judged error (replay can't type letters into a number field), search "whitespace only" judged unexpected.
 - 2026-12-09 — Task 3.14 (prep) — **B12 check (human request):** the clean plan's long name has 266 characters and the clean signup field has `maxlength="100"`, so the browser truncates it and signup succeeds. The generated test asserts "Welcome, <the first 100 characters>! Your account has been created.". B12 as built in Task 3.0 (`7d7f11b`, before any LLM run) removes that `maxlength` from `signup.ejs` and skips the server's 100-character check, and names over 255 characters throw (500). So with B12 on, the whole 266-character name reaches the server and the test's success text can't appear: the test should fail. The regression proof checks this. Caveat: on the clean app this test exercises the browser's `maxlength`, not the server's own 100-character validation.
+- 2026-12-09 — Task 3.14 (in progress) — **Regression proof** (`scripts/regression-proof.ts`, no LLM). It reads the clean generation run's results.json, takes every verified spec on disk, and runs each one with `runSpec` against a fresh bug-zoo (`startZoo`, free port) per configuration: `BUGS=none` twice in a row on the same server, the control `BUGS=B01`, and each related bug alone (signup → B11, B12; checkout → B14). Clean and control rows must be all green. A bug row is right only if a test **related to that bug** is among the failures. Related tests are picked by their input values, never by name: B11 = a password empty while every non-password field is filled; B12 = a name over 255 characters; B14 = a quantity of 0 or less (not empty). Exit 1 if any row is wrong. Unit tests: `test/unit/scripts/regression-proof.test.ts` (7). **Run** on `<scratch>/m5-regen/results.json` (the 37 tests regenerated after the codegen change): 66.6 s, exit 0.
+
+| Spec | Run | BUGS | Result | Failed tests | Verdict |
+|---|---|---|---|---|---|
+| signup | clean | none | all passed | — | OK: all passed |
+| signup | clean (2nd run) | none | all passed | — | OK: all passed |
+| signup | control | B01 | all passed | — | OK: all passed |
+| signup | bug | B11 | 1 failed | ★ signup: only Password + Confirm password empty (derived) → shows "Please fix the highlighted fields." | OK: caught by 1 related |
+| signup | bug | B12 | 1 failed | ★ signup: very long name → shows "Welcome, A very long name that exceeds the typical characte…" | OK: caught by 1 related |
+| checkout | clean | none | all passed | — | OK: all passed |
+| checkout | clean (2nd run) | none | all passed | — | OK: all passed |
+| checkout | control | B01 | all passed | — | OK: all passed |
+| checkout | bug | B14 | 4 failed | ★ checkout: add to cart: zero quantity → shows "Please fix the highlighted fields."<br>★ checkout: add to cart: negative quantity → shows "Please fix the highlighted fields."<br>checkout: add to cart: empty quantity → shows "Please fix the highlighted fields."<br>checkout: very long address → shows "Order #1002 confirmed. Total $49.00." | OK: caught by 2 related |
+| login | clean | none | all passed | — | OK: all passed |
+| login | clean (2nd run) | none | all passed | — | OK: all passed |
+| login | control | B01 | all passed | — | OK: all passed |
+| search | clean | none | all passed | — | OK: all passed |
+| search | clean (2nd run) | none | all passed | — | OK: all passed |
+| search | control | B01 | all passed | — | OK: all passed |
+
+15 rows, 0 wrong. ★ = a test related to the row's bug.
+
+  - B11 is **caught by a derived regression test, not found by probing; the M4 score stays 3/4.**
+  - B12 is caught by the probed "very long name" set (266 characters). On the clean app `maxlength` cuts it to 100 and signup succeeds. B12 removes the `maxlength`, so the server gets the whole name and answers 500.
+  - Under B14 the failures also include "empty quantity" (B14 accepts an empty quantity as 0; not counted as related, since the rule needs a number ≤ 0) and checkout "very long address". The cart is server-side state: after the B14 tests added zero and negative lines, the order total no longer matches `Total \$\d+\.\d+` (it becomes negative). That's a knock-on failure from shared state, not a related test.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

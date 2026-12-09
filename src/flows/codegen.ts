@@ -9,6 +9,8 @@ export const TEST_PASSWORD = 'Explorer-Test-Pass-1!';
 export interface GenCase {
   name: string;
   derived: boolean;
+  /** The flow's happy path (its realistic set). Verification requires it to pass. */
+  happy?: boolean;
   /** Path of the form under test. */
   form: string;
   set: string;
@@ -364,7 +366,7 @@ function addCase(
   p: Probed,
   set: InputSet,
   outcome: Outcome,
-  opts: { prefix?: string[]; label: string; derived?: boolean },
+  opts: { prefix?: string[]; label: string; derived?: boolean; happy?: boolean },
 ): void {
   const ctx: ValueCtx = {
     signup: b.flow.kind === 'signup',
@@ -381,6 +383,7 @@ function addCase(
   b.cases.push({
     name,
     derived: opts.derived === true,
+    ...(opts.happy && { happy: true }),
     form: routeOf(p.form.url),
     set: set.name,
     values: { ...p.realistic.values, ...set.values },
@@ -464,7 +467,8 @@ function realisticOutcome(p: Probed): Outcome | { skip: string } {
 }
 
 /**
- * GEN-2: the test cases of a flow. One happy path (the realistic set), one test per edge set
+ * GEN-2: the test cases of a flow. One happy path (the realistic set, when it was judged
+ * expected and has an assertable outcome), one test per edge set
  * judged expected with an assertable outcome, and "only <field> empty" tests derived from the
  * realistic set for forms with ≥ 2 required fields (asserting the form's observed rejection
  * text). A chained checkout flow starts its checkout tests by adding to the cart. Sets that get
@@ -477,8 +481,6 @@ export function buildCases(flow: Flow, forms: readonly FormRecord[]): CasesResul
   const target = records.at(-1) as FormRecord;
   const main = probed(target);
   if ('skip' in main) return main;
-  const happy = realisticOutcome(main);
-  if ('skip' in happy) return happy;
 
   const b: Builder = { flow, cases: [], notes: [] };
   if (flow.kind === 'signup') {
@@ -486,14 +488,21 @@ export function buildCases(flow: Flow, forms: readonly FormRecord[]): CasesResul
     if (pw !== undefined) b.password = pw;
   }
 
-  // Chained: the earlier forms (add to cart) run first with their realistic set.
+  // Chained: the earlier forms (add to cart) run first with their realistic set. A form whose
+  // realistic set can't be a step (not judged expected, nothing to assert) loses only that step;
+  // its own expected edge and derived tests are still generated, standalone.
   let prefix: string[] = [];
   const earlier: Probed[] = [];
   for (const form of records.slice(0, -1)) {
     const p = probed(form);
-    const o = 'skip' in p ? p : realisticOutcome(p);
-    if ('skip' in p || 'skip' in o) {
-      b.notes.push(`chain step skipped: ${'skip' in o ? o.skip : ''}`);
+    if ('skip' in p) {
+      b.notes.push(`chain step skipped: ${p.skip}`);
+      continue;
+    }
+    earlier.push(p);
+    const o = realisticOutcome(p);
+    if ('skip' in o) {
+      b.notes.push(`chain step skipped: ${o.skip}`);
       continue;
     }
     const steps = formSteps(p.form, p.template, p.realistic, p.realistic, {
@@ -505,15 +514,16 @@ export function buildCases(flow: Flow, forms: readonly FormRecord[]): CasesResul
       continue;
     }
     prefix = [...prefix, ...steps, assertion(o)];
-    earlier.push(p);
   }
 
-  addCase(b, main, main.realistic, happy, { prefix, label: 'realistic' });
-  if (b.cases.length === 0) {
-    return { skip: b.notes.at(-1) ?? 'the realistic set has no usable steps' };
-  }
+  const happy = realisticOutcome(main);
+  if ('skip' in happy) b.notes.push(`happy path skipped: ${happy.skip}`);
+  else addCase(b, main, main.realistic, happy, { prefix, label: 'realistic', happy: true });
   for (const p of earlier) formCases(b, p, [], 'add to cart: ');
   formCases(b, main, prefix, '');
+  if (b.cases.length === 0) {
+    return { skip: `no input set could become a test: ${b.notes.join('; ') || 'none'}` };
+  }
   return { cases: b.cases, notes: b.notes };
 }
 

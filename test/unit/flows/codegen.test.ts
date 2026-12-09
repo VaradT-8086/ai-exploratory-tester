@@ -193,13 +193,60 @@ describe('buildCases on the M4 run', () => {
     );
   });
 
-  it('skips the flow when the realistic set was not judged expected', () => {
+  it('a realistic set not judged expected drops only the happy path; edges stay', () => {
     const fs = forms();
     const login = fs.find((f) => f.url.endsWith('/login'))!;
     login.results[0]!.verdict = 'unexpected';
-    expect(buildCases(flowOf('login', fs), fs)).toEqual({
-      skip: '/login: the realistic set was judged unexpected',
-    });
+    const r = buildCases(flowOf('login', fs), fs);
+    if ('skip' in r) throw new Error(r.skip);
+    expect(r.notes[0]).toBe('happy path skipped: /login: the realistic set was judged unexpected');
+    expect(r.cases.some((c) => c.happy)).toBe(false);
+    expect(r.cases.map((c) => c.set)).toEqual([
+      'empty fields',
+      'invalid email format',
+      'very long password',
+      'unicode and emoji',
+      'whitespace only',
+      'only Email empty (derived)',
+      'only Password empty (derived)',
+    ]);
+  });
+
+  it('only the happy path is flagged happy', () => {
+    const r = buildCases(flowOf('login'), forms());
+    if ('skip' in r) throw new Error(r.skip);
+    expect(r.cases.filter((c) => c.happy).map((c) => c.set)).toEqual(['realistic']);
+  });
+
+  it('a chain step whose realistic set was misjudged keeps its expected edge tests, standalone', () => {
+    const fs = forms();
+    const cart = fs.find((f) => f.url.endsWith('/products/1'))!;
+    // As on the clean app: the edge quantities are rejected and judged expected.
+    for (const res of cart.results.filter((x) => x.set !== 'realistic' && x.verdict !== 'error')) {
+      res.verdict = 'expected';
+      res.evidence.status = 400;
+      res.evidence.snapshotExcerpt = '- status: Please fix the highlighted fields.\n---\n- form';
+    }
+    const r = buildCases(flowOf('checkout', fs), fs);
+    if ('skip' in r) throw new Error(r.skip);
+    expect(r.notes[0]).toBe(
+      'chain step skipped: /products/1: the realistic set was judged unexpected',
+    );
+    const cartTests = r.cases.filter((c) => c.form === '/products/1');
+    expect(cartTests.map((c) => c.name.split(' → ')[0])).toEqual([
+      'checkout: add to cart: empty quantity',
+      'checkout: add to cart: zero quantity',
+      'checkout: add to cart: negative quantity',
+      'checkout: add to cart: very large quantity',
+    ]);
+    expect(cartTests[2]?.body).toEqual([
+      "await page.goto('/products/1');",
+      "await page.getByRole('spinbutton', { name: 'Quantity' }).fill('-5');",
+      "await page.getByRole('button', { name: 'Add to cart' }).click();",
+      "await expect(page.getByRole('status')).toContainText('Please fix the highlighted fields.');",
+    ]);
+    // The checkout happy path runs without the cart step.
+    expect(r.cases.find((c) => c.happy)?.body[0]).toBe("await page.goto('/checkout');");
   });
 
   it('skips the flow when a step has no role or label', () => {
@@ -211,8 +258,9 @@ describe('buildCases on the M4 run', () => {
       delete f.name;
       delete f.element;
     }
-    expect(buildCases(flowOf('login', fs), fs)).toEqual({
-      skip: '"realistic" on /login: field 1 of /login has no role or label',
+    const r = buildCases(flowOf('login', fs), fs);
+    expect(r).toEqual({
+      skip: expect.stringMatching(/: field 1 of \/login has no role or label$/) as unknown,
     });
   });
 
@@ -235,13 +283,31 @@ describe('buildCases on the M4 run', () => {
     });
   });
 
-  it('skips the flow when the happy path has nothing to assert', () => {
+  it('a happy path with nothing to assert is a note; the edge tests stay', () => {
     const fs = forms();
     const login = fs.find((f) => f.url.endsWith('/login'))!;
     login.results[0]!.evidence.snapshotExcerpt = '- heading "Log in"';
-    expect(buildCases(flowOf('login', fs), fs)).toEqual({
-      skip: '/login: no URL change and no status/alert text',
-    });
+    const r = buildCases(flowOf('login', fs), fs);
+    if ('skip' in r) throw new Error(r.skip);
+    expect(r.notes[0]).toBe('happy path skipped: /login: no URL change and no status/alert text');
+    expect(r.cases).toHaveLength(7);
+  });
+
+  it('a flow where no set can become a test is skipped with every reason', () => {
+    const fs = forms();
+    const login = fs.find((f) => f.url.endsWith('/login'))!;
+    for (const res of login.results) {
+      res.verdict = 'unexpected';
+      res.category = 'wrong-result';
+    }
+    const r = buildCases(flowOf('login', fs), fs);
+    expect('skip' in r && r.skip).toBe(
+      'no input set could become a test: happy path skipped: /login: the realistic set was ' +
+        'judged unexpected; "empty fields" on /login: judged unexpected (wrong-result); "invalid email format" ' +
+        'on /login: judged unexpected (wrong-result); "very long password" on /login: judged unexpected (wrong-result); ' +
+        '"unicode and emoji" on /login: judged unexpected (wrong-result); "whitespace only" on /login: judged ' +
+        'unexpected (wrong-result); /login: no rejection message observed, so no derived tests',
+    );
   });
 
   it('search asserts URLs; the add-to-cart realistic misjudgement drops the chain step', () => {

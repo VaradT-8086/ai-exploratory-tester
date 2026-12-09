@@ -44,7 +44,7 @@ const toFlowTest = (c: GenCase, ok: boolean, error?: string): FlowTest => ({
 /**
  * GEN-3 for one flow: run its spec once on the live app; drop the tests that fail (each is kept
  * in `flow.tests` with its error, never silently), regenerate, and run the pruned spec again.
- * Only a spec whose happy path passes and whose second run is all green is written to `outDir`.
+ * Only a spec whose happy path (if any) passes and whose second run is all green is written.
  */
 export async function verifyFlow(
   flow: Flow,
@@ -78,13 +78,16 @@ export async function verifyFlow(
   const dropped = failed.map((c) =>
     toFlowTest(c, false, resultOf(first, c)?.error ?? 'no result in the report'),
   );
-  const happy = spec.cases[0];
-  if (!happy || failed.includes(happy)) {
+  // The happy path, when the flow has one, must pass; otherwise at least one test must.
+  const happy = spec.cases.find((c) => c.happy);
+  if ((happy && failed.includes(happy)) || kept.length === 0) {
     return {
       ...out,
       code: spec.code,
       tests: [...kept.map((c) => toFlowTest(c, true)), ...dropped],
-      failReason: `the happy path failed: ${resultOf(first, happy!)?.error ?? 'no result'}`,
+      failReason: happy
+        ? `the happy path failed: ${resultOf(first, happy)?.error ?? 'no result'}`
+        : 'every test failed',
     };
   }
 

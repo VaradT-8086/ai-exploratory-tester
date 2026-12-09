@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M6
-Current task: 4.4 Demo + final numbers
+Current task: CHECKPOINT M6
 Last updated: 2026-12-09
 
 ## Task status
@@ -56,7 +56,7 @@ Last updated: 2026-12-09
 - [x] 4.1 Explore workflow + Pages
 - [x] 4.2 Juice Shop workflow
 - [x] 4.3 README
-- [ ] 4.4 Demo + final numbers
+- [x] 4.4 Demo + final numbers
 - [ ] CHECKPOINT M6
 
 ## Checkpoint results
@@ -69,6 +69,7 @@ Last updated: 2026-12-09
 - 2026-12-09 — Task 4.1 verify: lint, typecheck, build, `npm test` → **837/837 tests, 58 files**. `explore.yml` parsed with PyYAML and checked: triggers push (`main`) + `workflow_dispatch` (`llm`, `max_llm_calls`); top-level `contents: read`; **exactly one step references a secret**; the deploy job has `pages: write` + `id-token: write`, needs the explore job, and runs only for dispatch runs on `main`; Pages content is uploaded after the publish check. Local dry run of the page-checks-only path (the workflow's commands, bug-zoo `BUGS=all` via startZoo on a free port, output in the scratchpad): explorer exit 0, 59.9 s; publish check: 22 files copied (no traces), 0 hits; traces: 253 files scanned for keys, 0 hits; score 10/10, 0 FP; `_site` holds `index.html`, `results.json` and 20 PNGs, no `.zip`, 0 `/home/`, and the "No form probing in this run: page checks only." banner. The `llm: true` path can only run on GitHub (it needs the secret); actionlint still to be run by the human.
 - 2026-12-09 — Task 4.2 verify: `juice-shop.yml` parsed with PyYAML (trigger `workflow_dispatch` only; one step references the secret; the service image is pinned by tag and digest, ports `3001:3000`). Local dry run of the page-checks-only path with the workflow's commands on a fresh `v20.5.0` container (outputs in the scratchpad): readiness `{"version":"20.5.0"}`; promoted Juice Shop tests **8 passed** (5.3 s); explorer from `/#/login` `--no-forms --no-tests` exit 0, 165 s, 11 pages, 8 issues (all major a11y), 0 LLM calls, 1 request blocked by scope (the GitHub redirect); publish check 12 files copied, 0 hits; traces 3,116 files scanned for keys, 0 hits. actionlint still to be run by the human.
 - 2026-12-09 — Task 4.3 verify: **Quick start on a clean clone** (`git clone` of the repo at `1f49079` into the scratchpad, no `.env`, `GEMINI_API_KEY`/`OPENAI_API_KEY` unset): `npm ci && npx playwright install chromium` exit 0; `npm run zoo &` (port 3000); `npx tsx src/cli.ts http://localhost:3000` → warns "GEMINI_API_KEY is not set; continuing without form probing (--no-forms).", 23 pages, 10 issues (4 critical, 5 major, 1 minor), `report/index.html` + `results.json` + `assets/`, LLM `calls: 0`, exit 1 (fail-on critical, as the README says), 60.0 s; score 10/10, 0 FP. The key line itself was not exercised (no real LLM run). Every number in the README was checked against this file; the test counts were recounted (722 unit, 115 integration). Prettier passes.
+- 2026-12-09 — Task 4.4 verify: **demo run, 0 real LLM requests by construction**. A scratchpad script (`demo-run.mts`) calls `run()` with `buildLlm(…, { create })` where the provider rejects every call; the script refuses to start if a key is in its env, `GEMINI_API_KEY`/`OPENAI_API_KEY` were unset and `.env` is never loaded (`loadConfig` with `env: {}`). bug-zoo `BUGS=all` on port 4173 (the M4 cache's port), forms on, tests off: **0 provider calls (0 cache misses), 65 cache hits**, 23 pages, 17 issues (6 critical, 10 major, 1 minor), 161.5 s (crawl 58.7 s, forms 102.7 s), exit 1 (fail-on critical). Score **10/10 page, 3/4 form (B11 missed), 2 FP**, the same two as M4. Tests report: `explorer report` on `report/m5-regen-results.json` (no browser, no LLM). GIF: Playwright `recordVideo` (1280×720, the browser started with the host-block rule) of (1) a page that replays this run's real captured log, with the scratchpad output path shown as `report/` and the command shown as `npx tsx src/cli.ts http://localhost:4173`; (2) the bug report: critical filter, an expanded API issue, the screenshot lightbox, the forms table; (3) the M5 tests report with the signup tests expanded. ffmpeg (6 fps, 800 px, 64 colours) → `docs/demo.gif`, 36 s, 4.6 MB. `docs/report.png` refreshed from the same report (1280×800). Both files: 0 `/home/` and 0 scratchpad strings. No trace-viewer clip (dropped to keep the GIF short).
 
 ### CHECKPOINT M5 — 2026-12-09 (branch `m5-tests`, not pushed, not merged) — approved 2026-12-09
 - `npm run lint && npm run typecheck && npm run build && npm test`: green, **783/783 tests, 53 files** (FakeProvider or no LLM only).
@@ -500,10 +501,19 @@ Issues in results.json: 10
   - **Human steps before it can run:** make the repo public, set Pages source to "GitHub Actions", add the `GEMINI_API_KEY` secret (only needed for `llm: true`), run actionlint.
 - 2026-12-09 — Task 4.2 — **Juice Shop workflow** (`.github/workflows/juice-shop.yml`, `workflow_dispatch` only). Service container `bkimminich/juice-shop:v20.5.0@sha256:c9fee339…dd09` on `3001:3000` (WORKFLOW says port 3000; 3001 matches `explorer.juice-shop.config.ts`), so **every run gets a fresh container**. Steps: wait until `/rest/admin/application-version` answers `20.5.0`; the promoted `tests/regression/juice-shop` specs (no LLM, before explorer so they see the untouched app); explorer from `http://localhost:3001/#/login` with the storage-state cookies, `--no-forms --no-tests` unless input `llm` is true (then the secret on that one step, config cap `maxLlmCalls: 40`, an LLM cache under `llm-juice-shop-…` keys); the publish check on the report, the cache, the generated specs and the unzipped traces; upload the report, traces and generated specs as an artifact (14 days), plus Playwright's output if a promoted test failed. No Pages deploy (the site is bug-zoo's). The config's header comment now gives the `/#/login` start URL and the pinned tag.
 - 2026-12-09 — Task 4.3 — **README** (NF-10). Sections: pitch, badges (CI, Explore), demo GIF (`docs/demo.gif`, made in 4.4), the live report link (`https://varadt-8086.github.io/ai-exploratory-tester/`, live once the human enables Pages and runs the Explore workflow), Quick start (WORKFLOW's three commands, plus the `--with-deps` note), how it works (Mermaid diagram), what it checks, LLM design, results on bug-zoo (score, cost and time, the adapter comparison worded "same model (Gemini), two API adapters (Gemini native and OpenAI-compatible)", generated tests with the regression-proof table and the B11 test), Juice Shop, CI and the live report, configuration (the repo's config file, flags, exit codes), safety, limitations (13, as listed at planning plus the blocked-redirect status 0), roadmap (`toBeDisabled()`, form setup steps, state isolation, menu click-through, a second vendor and `--smart`), repository layout. Juice Shop numbers are labelled as predating 4.0b/4.0d. No AI attribution anywhere.
+- 2026-12-09 — Task 4.4 — **Demo and final numbers** (deviations from WORKFLOW 4.4 approved at planning): no new cold run (cold numbers stay from M4; a GitHub-runner timing needs an `llm: true` dispatch run by the human). The warm demo run is local and cache-only, with tests off (tests generated from the buggy app would be wrong); the Generated tests part of the GIF comes from the M5 clean-app run. The GIF is 36 s, not 2 min, and has no trace-viewer clip. Resume numbers are in "Resume numbers (final)" with their sources.
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->
 - 2026-12-09 — 3.14 — Juice Shop crawl from `/` reaches 2 pages, 0 forms. **Resolved** (human: option A): the run starts at `/#/login`; the interaction reset is a known limitation for M6.
 
 ## Resume numbers (final)
-<!-- filled at 4.4 -->
+Each number with its source in this file. Wording for the adapter comparison is fixed: same model (Gemini), two API adapters (Gemini native and OpenAI-compatible), never "two providers" on its own.
+- **13 of 14 seeded bugs found, 2 false positives** on bug-zoo (10/10 page bugs, 3/4 form bugs; B11 missed by probing): CHECKPOINT M4. Reproduced at 4.4 by the cache-only demo run (identical score and the same 2 false positives).
+- **Est. $0.036 per cold run** (paid-tier prices; 63 requests, 108,616 / 5,944 tokens), **540 s on a laptop** at 12 requests per minute: CHECKPOINT M4. Not measured on a GitHub runner (needs an `llm: true` dispatch run).
+- **0 LLM calls on a cached re-run** of the same app state (65 cache hits): CHECKPOINT M4, CHECKPOINT M5, and the 4.4 demo run.
+- **37 generated Playwright tests in 4 flows, all verified, 0 dropped; 3 seeded regressions (B11, B12, B14) each make a related test fail, 15 rows, 0 wrong**: CHECKPOINT M5, re-run at 4.0c on the committed copies.
+- **Identical plans and verdicts on 36/36 input sets with the same model (Gemini) through two API adapters (Gemini native and OpenAI-compatible)**: CHECKPOINT M4.
+- **7 verified tests on OWASP Juice Shop v20.5.0** (cold run, 23 requests, est. $0.0205): CHECKPOINT M5.
+- **837 automated tests** (722 unit, 115 integration) plus the 37 regression tests and a 15-row regression proof in CI: task log 4.1.
+- **Network-level scope guard**: an off-scope redirect is blocked in all three browsers (crawler, MCP, generated tests): Decisions, 4.0d.

@@ -9,7 +9,7 @@ It is measured against **bug-zoo**, a small demo shop in this repo with 14 switc
 
 ![Demo: a bug-zoo run, the report, an issue with its screenshot and trace, and a generated test](docs/demo.gif)
 
-**Live report:** https://varadt-8086.github.io/ai-exploratory-tester/ (the latest bug-zoo run, published by the Explore workflow).
+**Live report:** https://varadt-8086.github.io/ai-exploratory-tester/ (a bug-zoo run published by the Explore workflow, page checks only; see limitations).
 
 ## Quick start
 
@@ -221,6 +221,7 @@ Command-line flags override the file: `--depth`, `--max-pages`, `--max-minutes`,
 - **"Generated tests catch a regression" is proven on bug-zoo only.** Juice Shop has no switchable bugs to prove it with.
 - **Traces aren't on Pages,** only in the workflow artifact.
 - **A page whose redirect was blocked** shows in the site map with status 0. Its target is in `results.json` → `blocked`.
+- **No LLM run has succeeded on a GitHub runner yet.** On 2026-12-09 two manual Explore runs with `llm: true` completed, but every form got an `llm-error`: the Gemini free tier answered the runner with 503 "high demand" and 504 (14 requests in total, est. $0.01). Retries with backoff ran, the failures were recorded as issues, and the call cap and the publish check held. So the live report covers page checks only, and the LLM results in this README come from local runs.
 
 ## Roadmap
 
@@ -229,6 +230,7 @@ Command-line flags override the file: `--depth`, `--max-pages`, `--max-minutes`,
 - Reset or isolate app state between generated tests.
 - Click through buttons revealed by menus, so Juice Shop's account menu → Login is reached from `/`.
 - A second vendor in the provider comparison, and `--smart` on a paid tier.
+- A longer backoff or a fallback model when the provider answers 503.
 
 ## Repository
 

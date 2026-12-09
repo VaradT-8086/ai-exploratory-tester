@@ -109,6 +109,7 @@ Last updated: 2026-12-09
 - **Not yet measured** (pending a manual `llm: true` run of the Explore workflow after the merge, about 63–66 requests with a cold CI cache, cap 70):
   - the full LLM run on a GitHub runner, including the "≤ 10 min" wall-time check;
   - the full report (form probing included) on GitHub Pages. Until then a manual `llm: false` run gives the labelled page-checks-only report.
+  - **Attempted 2026-12-09 (after the merge):** two manual Explore runs with `llm: true` (runs 48321426861 and 48326093002) completed, but every form got an `llm-error`: the Gemini free tier answered the GitHub runner with 503 "high demand" and 504. 14 requests in total, est. $0.01. Retries with backoff ran, the failures were recorded as issues, and the call cap and the publish check held. Both items above stay unmeasured. The live report is the page-checks-only run; the README's LLM results come from the local runs. Roadmap: a longer backoff or a fallback model for 503s.
 - **Human steps:** run actionlint on `.github/workflows/`; make the repo public; set the Pages source to "GitHub Actions"; add the `GEMINI_API_KEY` secret (only for LLM runs); push and merge `m6-ship`; run Explore manually (`llm: false`, later `llm: true`); delete `m6-ship-backup` when no longer needed.
 - **Approval (human, 2026-12-09):** approved as reported. The human pushes and merges; I don't.
 

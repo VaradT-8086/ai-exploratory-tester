@@ -108,9 +108,15 @@ export interface FormResult {
   set: string;
   verdict: 'expected' | 'unexpected' | 'error';
   reason: string;
+  /** Judge category (`crash`, `accepted-invalid`, …). Additive to section 6. */
+  category?: string;
+  /** The evidence the verdict cites. Additive to section 6. */
+  evidenceQuote?: string;
   evidence: {
     status?: number;
     url?: string;
+    /** Every request since the submit (`[POST] …/api/x => [201] Created`). Additive. */
+    requests?: string[];
     consoleErrors: string[];
     failedRequests: string[];
     snapshotExcerpt?: string;

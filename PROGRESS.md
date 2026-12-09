@@ -1,7 +1,7 @@
 # PROGRESS
 
 Current milestone: M4
-Current task: 3.8
+Current task: 3.9
 Last updated: 2026-12-09
 
 ## Task status
@@ -39,7 +39,7 @@ Last updated: 2026-12-09
 - [x] 3.5 Plan
 - [x] 3.6 Act
 - [x] 3.7 Replay
-- [ ] 3.8 Evidence + judge
+- [x] 3.8 Evidence + judge
 - [ ] 3.9 Orchestrator wiring
 - [ ] 3.10 Provider gate
 - [ ] CHECKPOINT M4
@@ -298,6 +298,13 @@ Issues in results.json: 10
   - **Values:** a field maps to a set key by name: exact, then case-insensitive, then by a unique realistic value, then by whole words (so "Password field" → Password, "Confirm password" wins over Password, "Nickname" matches nothing). The set's value is used if the set covers the key; otherwise the realistic value stays.
   - **Failures (deviation):** if any replayed call fails, replay stops **before submitting** and returns `error`. Submitting anyway would send the realistic values under the edge set's name: on the live check, "letters" in the number-type Quantity field failed to fill and the old code then added "1 × Canvas Backpack". Probe records such a set as an `error` result, not an issue. A page that can't be reopened throws `McpError`.
   - **Verify (real MCP, bug-zoo `BUGS=all`, scripted FakeProvider for plan/act, replay without LLM):** `/contact` "emoji in message" → `POST /api/contact => [500]` with the synthetic stack in the status (B13); "empty name" → 400 "Please fix the highlighted fields."; `/products/1` "negative" → `POST /api/cart => [201]`, "Added -1 × Canvas Backpack (-$49.00)" (B14); "letters" → stopped, "Cannot type text into input[type=number]", no cart request; `/signup` "empty password" → 201 "Welcome, Ada!" (B11); "long name" (300 chars) → `POST /api/signup => [500]` (B12). The page-load `GET /api/reviews/1 => [500]` (B03) appears in the same network list, so 3.8 must keep only requests after the submit.
+- 2026-12-09 — Task 3.8 — Evidence and judge (`src/agent/evidence.ts`, `judge.ts`, `prompts/judge.v1.md`):
+  - **"Since the submit":** `markBefore` runs just before the submit (act and replay call it), outside the action log. It notes the highest request number (`browser_network_requests` numbers are session-wide) and the console error count. Both tools are read with `all: true`, so a submit that navigates doesn't reset them. `collectEvidence` then polls the requests every 250 ms, up to 2 s, until new entries appear and stay the same across two reads. It keeps requests numbered after the mark and console errors after the count, then takes a snapshot: final URL, plus an excerpt of at most 2,000 characters (status/alert messages first, then the form region, refs and cursor hints removed). The "status" is the first non-GET request since the submit.
+  - **MCP output difference:** uncaught exceptions are not `[ERROR]` lines in `browser_console_messages`. They are a bare `TypeError: …` line followed by indented `at …` frames (seen on bug-zoo `/cart` B04 and `/account/orders` B10). The parser splits entries by indentation, and they become `[uncaught] TypeError: … at <first frame>`.
+  - **Additive fields on `FormResult`:** `category`, `evidenceQuote` and `evidence.requests` (all requests since the submit, so the judge sees e.g. `[POST] /api/signup => [201] Created`).
+  - **Judge:** the hard rules run first (a request ≥ 500 since the submit, or an `[uncaught]`/uncaught/unhandled console error → `unexpected`, `crash`), and they skip the LLM call. Otherwise judge.v1 with `JudgeSchema` on the judge provider (`smartJudgeModel` with `--smart`), at temperature `llm.temperature`. An invalid reply gets one retry, then `LlmError`. An `unexpected` verdict without a quote, or with a quote not found in the evidence text (case, whitespace and outer quotes ignored; the input values are not searched), is downgraded to `expected`. `unexpected` + `ok` becomes `wrong-result`. The form's origin is removed from URLs in the request, so the judge's cache keys don't depend on the port. judge.v1 includes the two approved clarifications (a wrong-credentials reply to made-up logins is expected; an empty-cart message is not a crash) and is frozen from now on.
+  - **Issue:** `form-unexpected`, title `<purpose>: <set> → <category>`, message `<set>: <reason>` (keeps sets apart in the fingerprint), evidence `{ set, values, reason, evidenceQuote, failedRequests, consoleErrors, category, url }`. Severity comes from the existing table (crash → critical, else major). The screenshot comes from MCP `browser_take_screenshot` (it returns the PNG inline) and is saved as `<outDir>/assets/<name>.png`, which `cleanAssets` already removes on the next run. A missing or failing tool means no screenshot.
+  - **Verify (real MCP, bug-zoo `BUGS=all`, no LLM):** contact "emoji in message" → hard-rule crash on `[POST] …/api/contact => [500]`, screenshot 1280×720 PNG; signup "long name" → hard-rule crash on `[POST] …/api/signup => [500]`. Judge input for products "negative": only `[POST] /api/cart => [201] Created` (the page-load `/api/reviews/1` 500 is excluded), with `- status: "Added -1 × Canvas Backpack (-$49.00). Cart total: $49.00."` first. Signup "empty password": `[POST] /api/signup => [201] Created`, `- status: Welcome, Ada! Your account has been created.` Contact "empty name": 400 + "Please fix the highlighted fields."
 
 ## Blockers
 <!-- date — task — error output — proposed fix -->

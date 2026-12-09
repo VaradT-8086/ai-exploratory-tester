@@ -71,15 +71,23 @@ export function inScope(url: string, scope: ScopeRules): boolean {
 
 /**
  * Route pattern of a URL: numeric, UUID and long-hex path segments become `:id`, and the query
- * string is dropped. `/products/42?x=1` → `/products/:id`.
+ * string is dropped. `/products/42?x=1` → `/products/:id`. A hash route keeps its route, with the
+ * same rules: `/#/product/42?q=1` → `/#/product/:id` (other fragments are dropped).
  */
 export function patternOf(url: string): string {
-  const { pathname } = new URL(url, PLACEHOLDER_ORIGIN);
-  const pattern = pathname
+  const { pathname, hash } = new URL(url, PLACEHOLDER_ORIGIN);
+  const pattern = stripTrailingSlash(idSegments(pathname));
+  if (!isHashRoute(hash)) return pattern;
+  const route = hash.replace(/^#!?/, '').split('?')[0] ?? '';
+  const prefix = hash.startsWith('#!') ? '#!' : '#';
+  return `${pattern}${prefix}${stripTrailingSlash(idSegments(route))}`;
+}
+
+function idSegments(pathname: string): string {
+  return pathname
     .split('/')
     .map((seg) => (seg !== '' && ID_SEGMENT.some((re) => re.test(seg)) ? ':id' : seg))
     .join('/');
-  return stripTrailingSlash(pattern);
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);

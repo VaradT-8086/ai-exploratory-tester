@@ -159,8 +159,19 @@ describe('patternOf', () => {
     ['root', '/', '/'],
     ['trailing slash stripped', '/products/42/', '/products/:id'],
     ['absolute URL', 'http://localhost:3000/products/9?x=1#y', '/products/:id'],
+    ['hash route kept', 'http://localhost:3001/#/login', '/#/login'],
+    ['hash route ids and query', '/#/product/42?q=1', '/#/product/:id'],
+    ['hashbang route', '/app#!/orders/7/', '/app#!/orders/:id'],
+    ['hash route root', '/#/', '/#/'],
+    ['in-page anchor dropped', '/faq#top', '/faq'],
+    ['path-like anchor dropped', '/faq#x/y', '/faq'],
   ])('%s: %s → %s', (_name, input, expected) => {
     expect(patternOf(input)).toBe(expected);
+  });
+
+  it('gives each hash route of a hash-routed SPA its own pattern', () => {
+    const urls = ['/#/login', '/#/register', '/#/search?q=apple', '/'];
+    expect(urls.map(patternOf)).toEqual(['/#/login', '/#/register', '/#/search', '/']);
   });
 
   it('collapses paginated and ID URL spaces to one pattern', () => {

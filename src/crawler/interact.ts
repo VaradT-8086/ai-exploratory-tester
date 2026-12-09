@@ -156,6 +156,8 @@ const revealKind = (cand: Candidate, linkKind: ReachKind): ReachKind => {
 /**
  * Try each non-link candidate (label order, at most 20) and report what it revealed. This is
  * the crawler's only place that clicks or hovers, and the denylist check is its first step.
+ * Only the first control of each role + name is tried, so a grid of identical buttons ("Add to
+ * Basket" ×15) uses one interaction, not the whole cap.
  * Returns one batch of finds per candidate tried, in candidate order.
  */
 export async function exploreInteractions(
@@ -168,12 +170,18 @@ export async function exploreInteractions(
   const batches: Found[][] = [];
   let dirty = false;
   let tried = 0;
+  const seenControls = new Set<string>();
   // Aria snapshot of the fresh page. After an interaction the page is reset only if its URL or
   // snapshot differs from this, which saves a reload for clicks that changed nothing.
   let baseline: string | null = null;
 
   for (const cand of candidates) {
     if (cand.href !== undefined) continue; // links are queued by URL, never clicked
+    if (seenControls.has(cand.describe)) {
+      log.debug(`skip (same role + name): ${cand.describe}`);
+      continue;
+    }
+    seenControls.add(cand.describe);
     const reason = denyReason(cand, cfg.safety.denyRe);
     if (reason) {
       log.debug(`skip (denylist): "${cand.label}" (${reason})`);

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Repeated buttons</title>
+  </head>
+  <body>
+    <main>
+      <h1>Products</h1>
+      <!-- A product grid (Juice Shop style): 25 identical buttons sort before the menu toggle
+           and would use up the 20-interaction cap if each one were tried. -->
+      <ul id="grid"></ul>
+      <button type="button" id="toggle">Open sidenav</button>
+      <nav id="side" hidden><a href="/help">Help</a></nav>
+    </main>
+    <script>
+      const grid = document.getElementById('grid');
+      for (let i = 0; i < 25; i++) {
+        const li = document.createElement('li');
+        li.innerHTML = '<button type="button">Add to basket</button>';
+        grid.append(li);
+      }
+      document.getElementById('toggle').addEventListener('click', () => {
+        document.getElementById('side').hidden = false;
+      });
+    </script>
+  </body>
+</html>

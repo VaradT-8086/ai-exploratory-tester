@@ -33,14 +33,9 @@ export function dedupeKey(url: string, stateKey?: string): string {
   return stateKey ? `${n}|${stateKey}` : n;
 }
 
-/**
- * Pattern used for the per-pattern cap. Hash routes (`/#/products/3`) get their own pattern,
- * since `patternOf` ignores the fragment and would otherwise lump every hash route together.
- */
+/** Pattern used for the per-pattern cap: `patternOf`, so hash routes (`/#/products/3`) get their own. */
 export function capPattern(url: string): string {
-  const u = new URL(url);
-  const base = patternOf(u.href);
-  return u.hash.startsWith('#/') ? `${base}#${patternOf(u.hash.slice(1))}` : base;
+  return patternOf(url);
 }
 
 /**

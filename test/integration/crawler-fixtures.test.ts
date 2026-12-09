@@ -199,6 +199,18 @@ describe('exploreInteractions (fixture pages)', () => {
     await page.context().close();
   });
 
+  it('tries one control per role + name, so repeated buttons leave the cap for the rest', async () => {
+    const { page, found, lines } = await explore('/repeat');
+    // 25 "Add to basket" buttons sort before "Open sidenav"; trying each one would use up the
+    // 20-interaction cap and the hidden Help link would never be revealed.
+    expect(found.map((f) => [rel(f), f.label])).toEqual([['/help', 'Open sidenav → Help']]);
+    expect(
+      lines.filter((l) => l.includes('skip (same role + name): button "Add to basket"')),
+    ).toHaveLength(24);
+    expect(lines.some((l) => l.includes('interaction cap'))).toBe(false);
+    await page.context().close();
+  });
+
   it('re-checks the live element right before clicking', async () => {
     site.posts.length = 0;
     const { page, lines } = await explore('/danger', async (p) => {
